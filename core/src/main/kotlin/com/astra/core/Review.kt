@@ -27,10 +27,18 @@ data class ReviewFile(val id:String,val label:String,val size:Long,val modified:
     fun unchanged(other:ReviewFile?) = canDelete && this==other
 }
 
-data class DuplicateScan(val groups:Map<String,Int>,val skipped:Int)
+data class DuplicateScan(val groups:Map<String,Int>,val skipped:Int,val deferred:Int=0,val oversized:Int=0)
+
+/** One inventory, one worker. Only complete hashes survive a pause. */
+class DigestProgress {
+    internal val hashes=mutableMapOf<ReviewFile,List<Byte>>()
+    internal val failed=mutableSetOf<ReviewFile>()
+}
 
 /** Files of the same size are candidates only. Count duplicates after a full equal digest. */
-fun duplicates(files:List<ReviewFile>, budget:Long, check:()->Unit, open:(String)->InputStream?):DuplicateScan {
+fun duplicates(files:List<ReviewFile>, budget:Long, check:()->Unit, progress:DigestProgress=DigestProgress(), open:(String)->InputStream?):DuplicateScan {
+    var deferred=0
+    var oversized=0
     var remaining=budget
     var skipped=0
     val results=mutableMapOf<String,Int>()
@@ -41,7 +49,17 @@ fun duplicates(files:List<ReviewFile>, budget:Long, check:()->Unit, open:(String
             val byHash=mutableMapOf<List<Byte>,MutableList<String>>()
             for(item in items) {
                 check()
-                if(size>remaining) { skipped++; continue }
+                val cached=progress.hashes[item]
+                if(cached!=null) {
+                    byHash.getOrPut(cached) { mutableListOf() }.add(item.id)
+                    continue
+                }
+                if(item in progress.failed) { skipped++; continue }
+                if(size>remaining) {
+                    skipped++
+                    if(size>budget) oversized++ else deferred++
+                    continue
+                }
                 remaining-=size
                 val digest=MessageDigest.getInstance("SHA-256")
                 val valid=try {
@@ -58,15 +76,21 @@ fun duplicates(files:List<ReviewFile>, budget:Long, check:()->Unit, open:(String
                     }==true
                 } catch(e:java.util.concurrent.CancellationException) { throw e }
                 catch(_:Exception) { false }
-                if(valid) byHash.getOrPut(digest.digest().toList()) { mutableListOf() }.add(item.id)
-                else skipped++
+                if(valid) {
+                    val hash=digest.digest().toList()
+                    progress.hashes[item]=hash
+                    byHash.getOrPut(hash) { mutableListOf() }.add(item.id)
+                } else {
+                    progress.failed.add(item)
+                    skipped++
+                }
             }
             for(ids in byHash.values) if(ids.size>1) {
                 group++
                 ids.forEach { results[it]=group }
             }
         }
-    return DuplicateScan(results,skipped)
+    return DuplicateScan(results,skipped,deferred,oversized)
 }
 
 fun safeSelection(files:List<ReviewFile>,selected:Set<String>,groups:Map<String,Int>):Boolean {

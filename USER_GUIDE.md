@@ -1,12 +1,18 @@
 # Astra System Intelligence
 
-**Astra 2.0 alpha 3** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
+**Astra 2.0 alpha 4** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
 
 ## Updating from Astra 1.0.x or an earlier signed 2.0 alpha
 
-Tap **Astra-2.0.0-alpha03.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
+Tap **Astra-2.0.0-alpha04.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
 
-## What's new
+## What’s new
+
+**Storage → Set up shared scan** opens All Files Access settings on Android 11+. This optional permission grants broad shared-storage read and write access. You can skip it and use the media or picker options. If enabled, return and tap **Scan shared storage**. This reads up to 50,000 indexed entries with a MIME type, largest first. Android can omit files. It includes indexed shared chat media, documents, PDFs, APKs and archives. Private app directories are excluded. You can revoke access from Android’s special app access settings.
+
+Choose 10, 50, 100 or 500 MiB to adjust the large file list without rescanning. Tap one of the four largest folders to review its files. The chart counts direct contents by relative folder across scanned volumes. Scan details show exclusion counts by reason. If Android declines a trash request for a document, use Pick files and review carefully before any permanent deletion.
+
+**Perf → Sample CPU clocks** reads available scaling frequencies every two seconds for at most 30 samples. Some devices block these files or report shared policy frequencies. The chart uses the highest observed frequency as its scale. It stops when the screen leaves the foreground, when switching tabs or when running a graphics test.
 
 **Apps → Privacy & activity → Mic & cam** opens the sensor timeline. On the supported phone, connect Shizuku in Tools and tap **Read sensor history**. The report shows owner-profile records from the last 24 hours, sorted newest first. Approximate times have an ≈ mark. Blocked attempts have their own label. Refresh after opening the camera or making a voice note. This screen never starts a recording.
 
@@ -16,8 +22,8 @@ Android may round or merge events, omit system uses, or restrict access. A missi
 
 **Storage → Scan photos & videos** reads accessible local media on Android 11 or newer. Allow photo and video access only if you want that scan. Android 14 users can limit access to selected items. The scan uses indexed media on shared volumes, with a cap of 15,000 entries per type. A folder scan or file selection replaces the previous result. On older devices use the document pickers.
 
-- Large files start at 50 MiB. Screenshots are image candidates identified by path or filename. Categories can overlap, so do not add the totals.
-- Astra checks same-size candidates automatically and verifies complete SHA-256 hashes, reading at most 2 GiB per scan. Empty files are excluded. The copy total counts the size of extra copies. At least one item per known group must stay unselected.
+- Large files start at 50 MiB by default. Screenshots are image candidates identified by path or filename. Categories can overlap, so do not add the totals.
+- Astra checks same-size candidates automatically and verifies complete SHA-256 hashes, reading up to 2 GiB per batch. Tap Continue duplicate check after stopping a comparison or reaching the batch limit. Files over 2 GiB are skipped for hashing. Leaving Storage, recreating the screen or starting a new scan clears the in-memory comparison. Empty files are excluded. The copy total counts the size of extra copies. At least one item per known group must stay unselected.
 - Use **Scan folder** for local folders including document archives. **Pick files** lets you choose individual downloads when Android disables the whole Downloads folder. Folder scans stop at 10,000 entries and individual picks at 500. Installers and temporary files are identified by extension.
 - Stay in Storage during the scan. Inspect every selected path in Review. Selections carry across filters. No files are preselected. Up to 50 files may be requested at once. The app rechecks metadata and skips or stops on changes.
 - Media removals go through Android’s trash confirmation. Trashed files may continue occupying space. Documents chosen through a picker can be permanently deleted. Astra cannot restore them. Keep an independent backup. Scan again after removal to refresh groups. Private app caches and protected Android folders are outside this feature.
@@ -92,7 +98,7 @@ Astra keeps `backup_snapshot.json` in private app storage. The first read of a m
 
 Fixed mode recovery requests off. Game Mode recovery requests Standard. Optional ART recovery requests speed-profile. There is no portable snapshot of those original states. Display and overlay recovery re-read stored values. Manual recovery copies include all pending items, including ART. Commands for Termux expect your authorized Shizuku rish shell. Review commands before running them. Outside edits bypass Astra's log and leave its backup intact. Do not clear data or uninstall until changes are restored.
 
-The permission check in Gradle rejects both network permissions in merged manifests. There are no runtime HTTP clients, telemetry, ads, account, location or all-files permissions. The APK declares optional media read permissions, optional Usage Access, the Shizuku permission and an app-private AndroidX signature permission. Results remain on the device. The command log is bounded to the newest 200 entries or about 175,000 characters, with a 32 KiB limit for each captured stream. Battery history retains 40 completed tests. Copying information sends it to your phone's clipboard, where you decide how to share it. No private signing key is supplied.
+The permission check in Gradle rejects both network permissions in merged manifests. There are no runtime HTTP clients, telemetry, ads, account or location permissions. All Files Access is optional. The APK declares optional media read permissions, optional Usage Access, the Shizuku permission and an app-private AndroidX signature permission. Results remain on the device. The command log is bounded to the newest 200 entries or about 175,000 characters, with a 32 KiB limit for each captured stream. Battery history retains 40 completed tests. Copying information sends it to your phone's clipboard, where you decide how to share it. No private signing key is supplied.
 
 ## Rebuild
 

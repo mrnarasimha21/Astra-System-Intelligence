@@ -1,6 +1,10 @@
 package com.astra.local.a12
 
 import android.app.Activity
+import android.content.Intent
+import android.provider.Settings
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
@@ -66,6 +70,13 @@ private fun ReviewFile.path()=directory+label
     val scroll=rememberLazyListState()
     var report by remember { mutableStateOf<FolderReport?>(null) }
     var comparison by remember { mutableStateOf<DuplicateScan?>(null) }
+    var shared by remember { mutableStateOf(false) }
+    var manager by remember { mutableStateOf(false) }
+    var folderFilter by remember { mutableStateOf<String?>(null) }
+    var cache by remember { mutableStateOf(DigestProgress()) }
+    var resumable by remember { mutableStateOf(false) }
+    val limits=listOf(10,50,100,500)
+    var large by remember { mutableIntStateOf(50) }
     var media by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(setOf<String>()) }
     var filter by remember { mutableStateOf<Bucket?>(null) }
@@ -79,9 +90,50 @@ private fun ReviewFile.path()=directory+label
     val busy=task.isNotEmpty() || pending.isNotEmpty()
     val disk=space(report)
     fun size(n:Long)=if(n<0) "Unknown" else Formatter.formatFileSize(ctx,n)
-    fun start(useMedia:Boolean,load:suspend ()->FolderReport) {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        manager=Build.VERSION.SDK_INT>=30 && Environment.isExternalStorageManager()
+        if(shared && !manager) {
+            job?.cancel()
+            report=null
+            comparison=null
+            cache=DigestProgress()
+            selected=emptySet()
+            filter=null
+            shared=false
+            status="Shared storage access is off. Use the media scan or choose files."
+        }
+    }
+    suspend fun compare(scan:FolderReport) {
+        checked=0
+        task="Matching file contents"
+        resumable=true
+        val activeCache=cache
+        val result=withContext(Dispatchers.IO) { store.compare(scan.files,media,activeCache) { checked=it } }
+        comparison=result
+        resumable=result.deferred>0
+    }
+    fun resumeCheck(scan:FolderReport) {
+        if(busy) return
+        status=""
+        task="Matching file contents"
+        job=scope.launch {
+            try {
+                scroll.scrollToItem(0)
+                compare(scan)
+            } catch(e:CancellationException) {
+                status="Duplicate check paused."
+                throw e
+            } catch(_:Exception) { status="Check access and scan again." }
+            finally { task="" }
+        }
+    }
+    fun start(useMedia:Boolean,whole:Boolean=false,load:suspend ()->FolderReport) {
         if(task.isNotEmpty()) return
         media=useMedia
+        shared=whole
+        cache=DigestProgress()
+        resumable=false
+        folderFilter=null
         report=null
         comparison=null
         selected=emptySet()
@@ -95,10 +147,9 @@ private fun ReviewFile.path()=directory+label
                 scroll.scrollToItem(0)
                 val scan=withContext(Dispatchers.IO) { load() }
                 report=scan
-                task="Matching file contents"
-                comparison=withContext(Dispatchers.IO) { store.compare(scan.files,useMedia) { checked=it } }
+                compare(scan)
             } catch(e:CancellationException) {
-                status="Scan stopped. Duplicate checking is incomplete."
+                status=if(resumable) "Duplicate check paused." else "Scan stopped."
                 throw e
             } catch(_:Exception) {
                 status="Could not finish this scan. Check access or pick a local subfolder."
@@ -107,6 +158,21 @@ private fun ReviewFile.path()=directory+label
     }
     fun scanMedia() {
         if(Build.VERSION.SDK_INT>=30) start(true) { MediaReview(ctx.contentResolver).scan() }
+    }
+    val settings=rememberLauncherForActivityResult(StartActivityForResult()) {
+        manager=Build.VERSION.SDK_INT>=30 && Environment.isExternalStorageManager()
+        status=if(manager) "All Files Access is on. Tap Scan shared storage to begin."
+            else "All Files Access is off. Media and picker scans are still available."
+    }
+    fun manage() {
+        if(Build.VERSION.SDK_INT>=30) {
+            runCatching {
+                settings.launch(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,Uri.parse("package:${ctx.packageName}")))
+            }.onFailure {
+                runCatching { settings.launch(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
+                    .onFailure { status="Open Special app access in Android settings." }
+            }
+        }
     }
     val permission=rememberLauncherForActivityResult(RequestMultiplePermissions()) {
         if(ctx.hasMedia()) scanMedia()
@@ -118,7 +184,8 @@ private fun ReviewFile.path()=directory+label
     val picker=rememberLauncherForActivityResult(OpenMultipleDocuments()) { uris ->
         if(uris.isNotEmpty()) start(false) { store.picks(uris) }
     }
-    fun go(next:Bucket?) {
+    fun go(next:Bucket?,path:String?=null) {
+        folderFilter=path
         filter=next
         query=""
         scope.launch { scroll.scrollToItem(0) }
@@ -130,6 +197,8 @@ private fun ReviewFile.path()=directory+label
             report=report?.copy(files=report.orEmptyFiles().filterNot { it.id in ids })
             selected=emptySet()
             comparison=null
+            cache=DigestProgress()
+            resumable=false
             status="Android accepted the trash request. Space may stay in use until trash is emptied. Scan again to update copies."
             go(null)
         } else status="Trash request cancelled."
@@ -138,13 +207,28 @@ private fun ReviewFile.path()=directory+label
     val groups=comparison?.groups.orEmpty()
     val chosen=remember(files,selected) { files.filter { it.id in selected } }
     val amount=size(chosen.sumOf { it.size.coerceAtLeast(0) })
-    val valid=remember(files,selected,groups) { safeSelection(files,selected,groups) }
-    val buckets=remember(files,groups,media) {
-        Bucket.entries.filter { !media || (it!=Bucket.PACKAGES && it!=Bucket.TEMP) }.associateWith { b ->
-            files.filter { b.shows(it,groups) }.let { if(b==Bucket.DUPES) it.sortedBy { f -> groups[f.id] } else it }
+    val valid=remember(files,selected,groups,comparison) { comparison!=null && safeSelection(files,selected,groups) }
+    var base by remember(files,media,shared) { mutableStateOf<Map<Bucket,List<ReviewFile>>>(emptyMap()) }
+    LaunchedEffect(files,media,shared) {
+        if(files.isNotEmpty()) base=withContext(Dispatchers.Default) {
+            Bucket.entries.filter { !media || shared || it in listOf(Bucket.LARGE,Bucket.SHOTS,Bucket.DUPES,Bucket.ALL,Bucket.CHATS) }
+                .associateWith { b ->
+                    when(b) {
+                        Bucket.LARGE,Bucket.DUPES -> emptyList()
+                        Bucket.ALL -> files
+                        else -> files.filter { b.shows(it,emptyMap()) }
+                    }
+                }
         }
     }
-    val shown=remember(buckets,filter,query) { buckets[filter].orEmpty().filter { it.label.contains(query.trim(),true) } }
+    val buckets=remember(base,files,groups,large) {
+        if(base.isEmpty()) emptyMap() else base+mapOf(
+            Bucket.LARGE to files.filter { Bucket.LARGE.shows(it,groups,large) },
+            Bucket.DUPES to files.filter { it.id in groups }.sortedBy { groups[it.id] })
+    }
+    val shown=remember(buckets,filter,query,folderFilter) {
+        buckets[filter].orEmpty().filter { (folderFilter==null || it.folder()==folderFilter) && it.path().contains(query.trim(),true) }
+    }
     BackHandler(filter!=null) { go(null) }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth(),state=scroll,contentPadding=PaddingValues(17.dp,6.dp,17.dp,20.dp),
@@ -161,9 +245,13 @@ private fun ReviewFile.path()=directory+label
                         if(disk!=null) Note("${size(disk.used)} used of ${size(disk.total)} · data partition")
                         if(Build.VERSION.SDK_INT>=30) {
                             Action(if(busy) "Working…" else "Scan photos & videos",!busy,true) {
-                                if(ctx.hasMedia()) scanMedia() else permission.launch(mediaPermissions())
+                                if(manager || ctx.hasMedia()) scanMedia() else permission.launch(mediaPermissions())
                             }
-                            Note("Find large files, screenshots and exact copies in accessible media. The first scan asks for access. Nothing is removed automatically.")
+                            Note("Large photos, videos, screenshots and exact copies. Nothing is removed automatically.")
+                            if(manager) Action("Scan shared storage",!busy) {
+                                if(Environment.isExternalStorageManager()) start(true,true) { MediaReview(ctx.contentResolver).scan(true) }
+                                else manage()
+                            }
                         }
                     }
                 }
@@ -171,21 +259,41 @@ private fun ReviewFile.path()=directory+label
                     UnitCard {
                         Note(if(pending.isNotEmpty()) "Waiting for Android" else task+if(checked>0) " · $checked checked" else "",Mint)
                         LinearProgressIndicator(Modifier.fillMaxWidth())
-                        if(task.isNotEmpty() && task!="Deleting" && task!="Checking selection") Action("Stop scan") { job?.cancel() }
+                        if(task.isNotEmpty() && task!="Deleting" && task!="Checking selection") Action(if(task=="Matching file contents") "Pause duplicate check" else "Stop scan") { job?.cancel() }
                     }
                 }
                 if(status.isNotEmpty()) item {
                     Note(status,Amber)
-                    if(!ctx.hasMedia() && Build.VERSION.SDK_INT>=30) TextButton(onClick={d.open("app:${ctx.packageName}")}) { Text("App settings") }
+                    if(!manager && !ctx.hasMedia() && Build.VERSION.SDK_INT>=30) TextButton(onClick={d.open("app:${ctx.packageName}")}) { Text("App settings") }
+                }
+                if(Build.VERSION.SDK_INT>=30 && !busy && (report==null || !manager)) item {
+                    UnitCard {
+                        TitleIcon(R.drawable.ic_search,"Shared storage",Sky)
+                        Note("Include indexed downloads, PDFs, installers, archives and shared chat media. Android’s optional All Files Access grants broad read and write access. Astra scans locally and asks before removal.")
+                        Action(if(manager) "Manage All Files Access" else "Set up shared scan") { manage() }
+                    }
                 }
                 report?.let { scan ->
-                    item { Section(if(media) "Media results" else "File results") }
-                    item { UnitCard {
+                    item {
+                        Section(if(shared) "Shared storage results" else if(media) "Media results" else "File results")
+                        Spacer(Modifier.height(10.dp))
+                        Note("Large file threshold · MiB")
+                        Options(limits.map { it.toString() },limits.indexOf(large)) { large=limits[it] }
+                    }
+                    if(resumable && !busy) item { UnitCard {
+                        Note("Duplicate check incomplete. Continue with up to 2 GiB of additional reads. Completed checks stay in memory on this tab.",Amber)
+                        Action("Continue duplicate check") { resumeCheck(scan) }
+                    } }
+                    if(files.isNotEmpty() && buckets.isEmpty()) item { Note("Grouping files…",Mint) }
+                    if(buckets.isNotEmpty()) item { UnitCard {
                         buckets.forEach { (bucket,rows) ->
+                            if(rows.isEmpty() && bucket !in listOf(Bucket.LARGE,Bucket.SHOTS,Bucket.DUPES,Bucket.ALL)) return@forEach
                             val bytes=if(bucket==Bucket.DUPES) extraBytes(rows,groups) else rows.sumOf { it.size.coerceAtLeast(0) }
                             val info=when {
-                                bucket==Bucket.DUPES && comparison==null -> if(busy) "Checking…" else "Rescan to compare"
-                                bucket==Bucket.DUPES -> "${groups.values.distinct().size} groups · ${size(bytes)} extra copies"
+                                bucket==Bucket.DUPES && comparison==null -> if(busy) "Checking…" else if(resumable) "Paused" else "Rescan to compare"
+                                bucket==Bucket.DUPES -> groups.values.distinct().size.let { count ->
+                                    "$count "+(if(count==1) "group" else "groups")+" · ${size(bytes)} extra copies"
+                                }
                                 else -> "${rows.size} files · ${size(bytes)}"
                             }
                             val icon=when(bucket) {
@@ -199,14 +307,28 @@ private fun ReviewFile.path()=directory+label
                         }
                     } }
                     item {
-                        if(media && Build.VERSION.SDK_INT>=33 && mediaPermissions().take(2).any { ctx.checkSelfPermission(it)!=PackageManager.PERMISSION_GRANTED }) {
+                        if(shared) {
+                            Note("Only indexed files are shown. Unindexed items and private app folders are outside this scan.")
+                            TextButton(onClick={manage()},enabled=!busy) { Text("Manage All Files Access") }
+                        }
+                        if(media && !shared && !manager && Build.VERSION.SDK_INT>=33 && mediaPermissions().take(2).any { ctx.checkSelfPermission(it)!=PackageManager.PERMISSION_GRANTED }) {
                             Note("Limited photo or video access. Results cover accessible items only.",Amber)
                             TextButton(onClick={ d.open("app:${ctx.packageName}") }) { Text("Manage access") }
                         }
-                        if(scan.truncated || scan.skipped>0) Note("Limited scan · ${scan.skipped} entries skipped. Some items may be outside the scan limit or inaccessible.",Amber)
+                        if(scan.reasons.isNotEmpty()) {
+                            Note("Scan details · ${scan.skipped} skipped",Amber)
+                            scan.reasons.forEach { (reason,count) -> Metric(reason.reason,count.toString()) }
+                        } else if(scan.truncated || scan.skipped>0) Note("Picker scan · ${scan.skipped} unavailable or unsupported"+if(scan.truncated) " · entry limit reached" else "",Amber)
                         if(files.isEmpty()) Note("No readable files found. Check access or try a different folder.",Amber)
-                        Note("Categories overlap. Large starts at 50 MiB. Identical copies require a full SHA-256 match. Up to 2 GiB read per check · ${comparison?.skipped ?: 0} candidates skipped.")
+                        Note("Categories overlap. Duplicates require a complete SHA-256 match.")
+                        comparison?.let { match ->
+                            if(match.deferred>0) Note("${match.deferred} candidates pending",Amber)
+                            if(match.oversized>0) Note("${match.oversized} candidates above the 2 GiB per-file limit",Amber)
+                            val unreadable=match.skipped-match.deferred-match.oversized
+                            if(unreadable>0) Note("$unreadable candidates changed or could not be read",Amber)
+                        }
                     }
+                    item { FolderChart(files) { go(Bucket.ALL,it) } }
                 }
                 item { UnitCard {
                     TitleIcon(R.drawable.ic_storage,"Documents & downloads",Sky)
@@ -223,17 +345,19 @@ private fun ReviewFile.path()=directory+label
             } else {
                 item {
                     TextButton(onClick={ go(null) }) { Text("‹  Storage") }
-                    Heading(filter?.title.orEmpty())
-                    OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),singleLine=true,label={Text("Find by name")})
+                    Heading(folderFilter ?: filter?.title.orEmpty())
+                    OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),singleLine=true,label={Text("Find by name or folder")})
                     Note("${shown.size} shown · selections carry across categories")
                     if(filter==Bucket.DUPES) Note("Keep at least one copy per group.",Sky)
+                    if(filter==Bucket.TEMP) Note("These names can include important backups or unfinished downloads. Check each file.",Amber)
                     if(filter==Bucket.SHOTS) Note("Identified by filename or folder. Review before removal.")
                     if(status.isNotEmpty()) Note(status,Amber)
                     if(busy) Note("$task…",Mint)
+                    else if(comparison==null) Note("Finish the duplicate check or rescan before selecting files.",Amber)
                 }
                 items(shown,key={it.id}) { file ->
                     val active=file.id in selected
-                    val enabled=file.canDelete && !busy && (active || selected.size<50)
+                    val enabled=file.canDelete && !busy && comparison!=null && (active || selected.size<50)
                     val toggle={ selected=if(active) selected-file.id else selected+file.id }
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(19.dp)).background(if(active) Panel2 else Panel)
                         .clickable(enabled=enabled) { toggle() }.padding(start=12.dp,top=12.dp,bottom=12.dp),
@@ -279,6 +403,8 @@ private fun ReviewFile.path()=directory+label
                     val result=withContext(Dispatchers.IO) { store.remove(files,ids,groups) }
                     report=report?.copy(files=files.filterNot { it.id in result.removed })
                     comparison=null
+                    cache=DigestProgress()
+                    resumable=false
                     selected=emptySet()
                     status="Deleted ${result.removed.size} · ${result.failed} skipped or failed. Scan again to refresh."
                     go(null)

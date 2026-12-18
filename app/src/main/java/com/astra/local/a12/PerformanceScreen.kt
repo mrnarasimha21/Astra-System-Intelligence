@@ -49,7 +49,7 @@ import kotlin.math.*
         Note("API availability does not guarantee a working sensor. Usage history requires an optional grant in Apps. No device administrator is required.")
         Action("Copy compatibility report") {
             val report=buildString {
-                appendLine("Astra 2.0 alpha 1")
+                appendLine("Astra 2.0.0-alpha04")
                 appendLine("${p.manufacturer} ${p.model} · API ${p.sdk} · ${Build.HARDWARE}")
                 appendLine("Renderer · ${gpu ?: "Unknown"}")
                 matrix.forEach { appendLine("${it.name} · ${it.status}") }
@@ -115,6 +115,7 @@ import kotlin.math.*
             } else Entry(R.drawable.ic_link,"Connect Shizuku","Optional device and process report") { d.nav(Tab.TOOLS) }
         } else Note("Whole-device CPU usage is unavailable in standalone mode.")
     }
+    CoreClocks(measuring || rendering)
     UnitCard {
         TitleIcon(R.drawable.ic_ram,"Resource pressure")
         Metric("Available RAM",h?.let { "${num(it.available/1073741824.0,2)} GiB" } ?: "—")

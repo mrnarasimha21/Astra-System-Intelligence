@@ -1,5 +1,12 @@
 # Changes
 
+## 2.0.0-alpha04
+
+- Added an optional Android 11+ shared scan for indexed files, including shared chat media. Media access and document pickers remain separate options.
+- Added category filters, size thresholds, folder totals, search by path, scan exclusions and in-memory continuation for SHA-256 comparisons.
+- Added an on-demand CPU frequency chart with a one-minute limit. GPU clock and utilization availability still depend on firmware.
+- Updated compatibility and sensor report version labels.
+
 ## 2.0.0-alpha03
 
 - Reworked the dashboard, navigation and color system. Battery details open from the dashboard and top bar.

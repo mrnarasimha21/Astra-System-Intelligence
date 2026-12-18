@@ -9,7 +9,7 @@ import com.astra.core.*
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-data class FolderReport(val files:List<ReviewFile>,val skipped:Int,val truncated:Boolean)
+data class FolderReport(val files:List<ReviewFile>,val skipped:Int,val truncated:Boolean,val reasons:Map<Skip,Int> = emptyMap())
 data class Removal(val removed:Set<String>,val failed:Int)
 
 class StorageReview(private val resolver:ContentResolver) {
@@ -83,10 +83,10 @@ class StorageReview(private val resolver:ContentResolver) {
         }
         return FolderReport(files.sortedByDescending { it.size },skipped,false)
     }
-    suspend fun compare(files:List<ReviewFile>,media:Boolean=false,progress:(Int)->Unit={}):DuplicateScan {
+    suspend fun compare(files:List<ReviewFile>,media:Boolean=false,cache:DigestProgress=DigestProgress(),progress:(Int)->Unit={}):DuplicateScan {
         val ctx=currentCoroutineContext()
         var n=0
-        return duplicates(files,2048L*1024*1024,{ ctx.ensureActive() }) { id ->
+        return duplicates(files,2048L*1024*1024,{ ctx.ensureActive() },cache) { id ->
             val uri=Uri.parse(id)
             if(media) require(uri.scheme=="content" && uri.authority=="media") else require(allowed(uri))
             n++

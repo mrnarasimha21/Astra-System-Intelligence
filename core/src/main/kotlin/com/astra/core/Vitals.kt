@@ -40,9 +40,16 @@ fun ReviewFile.screenshot():Boolean {
         (folder || Regex("^screen[ _-]?(shot|capture)").containsMatchIn(filename))
 }
 enum class Bucket(val title:String) {
-    LARGE("Large files"), SHOTS("Screenshots"), DUPES("Duplicates"), ALL("All files"), PACKAGES("Installers"), TEMP("Leftovers");
-    fun shows(file:ReviewFile,groups:Map<String,Int>)=when(this) {
-        LARGE -> file.size>=50L*1024*1024
+    LARGE("Large files"), SHOTS("Screenshots"), DUPES("Duplicates"), ALL("All files"), PACKAGES("Installers"), TEMP("Temporary & backup files"),
+    PDF("PDFs"), DOCS("Other documents"), ARCHIVES("Archives"), CHATS("WhatsApp & Telegram");
+    fun shows(file:ReviewFile,groups:Map<String,Int>,largeMiB:Int=50)=when(this) {
+        LARGE -> file.size>=largeMiB.toLong()*1024*1024
+        PDF -> file.label.endsWith(".pdf",true)
+        DOCS -> file.document()
+        ARCHIVES -> file.archive()
+        CHATS -> file.directory.lowercase().split('/').any {
+            it in setOf("whatsapp","whatsapp business","telegram","com.whatsapp","com.whatsapp.w4b","org.telegram.messenger")
+        }
         SHOTS -> file.screenshot()
         DUPES -> file.id in groups
         PACKAGES -> file.category=="Installers"
@@ -52,3 +59,5 @@ enum class Bucket(val title:String) {
 }
 fun extraBytes(files:List<ReviewFile>,groups:Map<String,Int>)=files.filter { it.id in groups }
     .groupBy { groups[it.id] }.values.sumOf { group -> group.first().size*(group.size-1) }
+
+fun clockMHz(kHz:String?):Int? = kHz?.trim()?.toIntOrNull()?.takeIf { it in 10_000..10_000_000 }?.div(1000)
