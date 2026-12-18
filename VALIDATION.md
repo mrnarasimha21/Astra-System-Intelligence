@@ -1,29 +1,26 @@
-# Astra 2.0.0-alpha01 verification
+# Astra 2.0.0-alpha02 verification
 
-Package `com.astra.local.a12`, version code 3. The [previous record](docs/validation-1.0.1.md) covers 1.0.1.
+Application ID `com.astra.local.a12`, version code 4. See the [previous checks](docs/validation-2.0.0-alpha01.md).
 
-## Local build
+## Local verification
 
-JDK 17, Gradle 8.9, compile SDK 35, target SDK 34, minimum SDK 26.
+JDK 17, Gradle 8.9, SDK 35, target 34, minimum 26.
 
 ```sh
 ./gradlew --offline --max-workers=2 test :app:lintDebug :app:assembleDebug :app:assembleRelease
 ```
 
-- Debug and minified release builds succeeded with cached dependencies.
-- All 42 distinct unit tests passed. The 33 app tests ran against both debug and release variants and 9 tests ran in the JVM core module. No skipped tests.
-- Debug lint reported zero errors and one target SDK warning.
-- The signed release passed APK v2 and v3 verification. Its signing certificate matches the previous release. Signing material is external to the repository.
-- The packaged manifest requests optional Usage Access, the Shizuku manager permission and an internal receiver permission. It requests no network, microphone or camera permissions.
+- Debug and minified release builds passed. All 57 distinct tests passed. The 36 app tests ran against both variants, and the core module ran 21 tests.
+- Lint reported zero errors and two warnings. The target remains 34. Android filters package visibility and the audit identifies its scope as visible apps only.
+- The signed package passed v2/v3 signature and archive verification. Its signing certificate matches Alpha 1. It requests no network, microphone, camera or broad storage permissions.
+- The tests cover Android 12 timestamp formats, user and date boundaries, permission conflicts, restricted GPU reads, charge-counter fallback, allowed commands, file scope, metadata changes, duplicate groups and comparison budgets.
 
-Signed APK SHA-256
+Signed release SHA-256
 
 ```text
-9cfafa30a146b3fb4e1a9a6412cbb496b231177dfe971632b4fdfc08b15268e7
+387752f57b79e44e0b951db3671ecb1f601258bb3a8931bfc5f3e50f522ebcfe
 ```
 
-## Device coverage
+## Device test limits
 
-On an Android 12 x86_64 software emulator the signed release installed over 1.0.1, retaining the app UID and first-install timestamp. The dashboard opened in monitor mode. The emulator showed system UI responsiveness issues, so its timing data is unsuitable for performance comparisons.
-
-Physical Realme 7 Pro checks, live Shizuku changes and recovery, vendor battery readings, GPU access and other physical devices remain unverified. Use the [compatibility guide](DEVICE_COMPATIBILITY.md) to interpret unavailable readings.
+An Android 12 software emulator exposed the AppOps dump arguments and record layout. The emulator's Android services restarted during testing. Hardware sensor access, Realme's event retention, Shizuku results and document-provider deletion behavior require physical testing. Use disposable files for the [device checklist](DEVICE_COMPATIBILITY.md).

@@ -1,16 +1,27 @@
 # Astra System Intelligence
 
-**Astra 2.0 alpha 1** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
+**Astra 2.0 alpha 2** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
 
-## Updating from a signed 1.0.x build
+## Updating from Astra 1.0.x or 2.0 Alpha 1
 
-Tap **Astra-2.0.0-alpha01.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
+Tap **Astra-2.0.0-alpha02.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
 
 ## What's new
 
+**Apps → Privacy & activity → Mic & cam** opens the sensor timeline. On the supported phone, connect Shizuku in Tools and tap **Read sensor history**. The report shows owner-profile records from the last 24 hours, sorted newest first. Approximate times have an ≈ mark. Blocked attempts have their own label. Refresh after opening the camera or making a voice note. This screen never starts a recording.
+
+Android may round or merge events, omit system uses, or restrict access. A missing record cannot establish that no access occurred. If the report is empty or incomplete, tap **Android privacy dashboard** and find Privacy dashboard or Permission manager in your ROM. Under **Permissions**, use the per-app Shizuku check for Android's raw operation details. Mode settings and watcher registrations do not establish actual use.
+
+**Tools → Storage cleaner** uses the Android file picker. Select a local subfolder in internal storage or on an SD card. For Downloads choose individual files if Android disables folder selection. Folder scans stop after 10,000 entries and file picks at 500. Large means at least 50 MiB. APK and Temp are filename filters. Check duplicates reads up to 512 MiB per check and compares complete SHA-256 digests of same-size candidates. Skipped files and zero-length files have no duplicate classification.
+
+No files are preselected. Review the displayed paths, including any selected before filtering. Up to 50 items may be deleted per confirmation. Keep a separate backup. Removal can be permanent. Only individual documents are eligible. The app skips changed metadata, incomplete metadata, unsupported providers and directories. It cannot clear another app's private cache. Scan again to refresh after a deletion.
+
+**Perf → Offscreen graphics test** times repeated 256 × 256 OpenGL ES draws. Driver and scheduling waits affect results. It reports the median and 95th percentile after warm-up. Compare runs on the same phone with similar temperature and system load. If clocks stay blocked on F.25, no additional grants are necessary to use this test.
+
+
 **Perf** shows the graphics renderer and screen refresh rate, alongside CPU time spent by Astra. CPU percentages use one logical core as 100%. The on-demand device CPU snapshot still requires a compatible Shizuku connection. Run the eight-second test twice to compare how regularly Android delivers frame callbacks. The p95 value is the interval at or below which 95% of the samples fall. Delays can come from CPU scheduling, rendering, app work or other activity.
 
-**Apps → Privacy & activity** reviews sensor grants for visible apps. Tap a row for Android app settings. The optional Last 24 hours view reads recent activity transitions and supported foreground service events from Android. Grant Usage Access from the system page only if desired. It is never needed for the permission audit or battery tests.
+**Apps → Privacy & activity** reviews sensor grants for visible apps. Tap a row for Android app settings. The optional Activity view reads recent activity transitions and supported foreground service events from Android. Grant Usage Access from the system page only if desired. It is never needed for the permission audit or battery tests.
 
 **Tools → Device capabilities** describes your profile and offers a compatibility report. Keeping Developer options off is fine for standalone features.
 

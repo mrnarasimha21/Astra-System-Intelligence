@@ -1,15 +1,17 @@
 # Astra System Intelligence
 
-**2.0.0-alpha01** · Android 8+ · Kotlin · Material 3 · offline
+**2.0.0-alpha02** · Android 8+ · Kotlin · Material 3 · offline
 
-Investigate a battery drain, inspect app permissions, or compare how smoothly Astra draws on your phone. Astra works without root or Developer options. Optional system changes remain limited to the original Realme 7 Pro Android 12 profile.
+Review local storage, investigate battery drain, check recent sensor activity and compare graphics timings. Astra works without root or Developer options. Optional system changes remain limited to the original Realme 7 Pro Android 12 profile.
 
 | Question | Where to look |
 | --- | --- |
 | Is my battery reading plausible? | Battery → Sensor diagnostics shows raw values, the charge change and the chosen current source. |
-| Does an app have microphone permission? | Apps → Privacy & activity → Mic lists visible launcher apps with a grant. Actual access history depends on Android privacy settings. |
-| What opened recently? | Apps → Privacy & activity → Last 24 hours shows reported activity and foreground service events with optional Usage Access. |
-| Can I check performance when GPU clocks are restricted? | Perf shows the renderer, memory pressure, Astra CPU use and an eight-second frame timing test. |
+| When was the microphone or camera used? | Apps → Privacy & activity → Mic & cam → Read sensor history. Requires supported Shizuku access. The Android privacy shortcut also works independently. |
+| Where can I remove large files or duplicate copies? | Tools → Storage cleaner. Select a local folder or individual files. Review every deletion. |
+| Does an app have microphone permission? | Apps → Privacy & activity → Permissions → Mic lists visible apps with a grant. Actual access history depends on Android privacy settings. |
+| What opened recently? | Apps → Privacy & activity → Activity shows reported activity and foreground service events with optional Usage Access. |
+| Can I check performance when GPU clocks are restricted? | Perf shows the renderer, OpenGL shader test, memory pressure, Astra CPU use and an eight-second frame timing test. |
 | What can my device do? | Tools → Device capabilities checks platform support and the current access state. |
 | How do I undo changes? | Tools → Restore original defaults. Keep the app installed until recovery is complete. |
 

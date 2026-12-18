@@ -32,6 +32,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
     var page by rememberSaveable { mutableStateOf("main") }
     BackHandler(page!="main") { page="main" }
     when(page) {
+        "cleaner" -> CleanerScreen { page="main" }
         "capabilities" -> Page {
             TextButton(onClick={page="main"}) { Text("‹  Tools") }
             Heading("Capabilities")
@@ -54,6 +55,9 @@ import androidx.compose.foundation.text.selection.SelectionContainer
             var disable by remember { mutableStateOf("") }
             var confirm by remember { mutableStateOf(false) }
             Heading("Tools")
+            UnitCard {
+                Entry(R.drawable.ic_search,"Storage cleaner","Review large files, installers and duplicates",Lime) { page="cleaner" }
+            }
             UnitCard {
                 if(DeviceGate.canConnect) {
                     Entry(R.drawable.ic_sliders,"System profiles","Battery, Balanced, Responsive and Custom") { d.nav(Tab.PROFILES) }
@@ -123,7 +127,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
                 }
                 Entry(R.drawable.ic_phone,"About phone") {d.open(Settings.ACTION_DEVICE_INFO_SETTINGS)}
                 HorizontalDivider(color=Line)
-                Note("Astra System Intelligence · v2.0.0-alpha01\nAll tests, backups and logs stay on this device. Copying moves the selected data to your clipboard. Restore changes before clearing Astra’s data.")
+                Note("Astra System Intelligence · v2.0.0-alpha02\nAll tests, backups and logs stay on this device. Copying moves the selected data to your clipboard. Restore changes before clearing Astra’s data.")
             }
             if(confirm) Confirm("Confirm this firmware?","Verify that About device shows a Realme 7 Pro running stock Realme UI 3.0. Shizuku access allows only the controls in this app. No settings change on confirmation.","Confirm",true,{confirm=false}) {vm.confirm()}
             if(disable.isNotEmpty()) {

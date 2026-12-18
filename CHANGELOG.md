@@ -1,5 +1,13 @@
 # Changes
 
+## 2.0.0-alpha02
+
+- Added a 24-hour microphone and camera timeline with separate access and rejection records, plus an Android privacy shortcut and per-app Shizuku checks.
+- Retained partially readable apps in the permission audit and separated requests from grants.
+- Added local storage review, capped SHA-256 duplicate checks and confirmed file deletion.
+- Added OpenGL driver and shader details, advertised Vulkan version and a short offscreen test with thermal checks.
+- Retained hardware permission boundaries and added progress feedback for unavailable current readings.
+
 ## 2.0.0-alpha01
 
 - Added a Kotlin core module with device rules, permission filtering, bounded activity records and frame statistics.

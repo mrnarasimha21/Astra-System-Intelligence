@@ -17,7 +17,8 @@ F.25 reports include unreadable GPU clock files and inconsistent battery current
 ## Test checklist
 
 1. Open Astra without Shizuku. Verify Battery and Perf, then inspect Tools → Device capabilities.
-2. Test Apps → Privacy & activity before and after granting Usage Access. Revoke it and confirm the activity page stops presenting its history. Compare microphone grants with Android app info.
+2. Record a voice note and take a photo, then refresh Apps → Privacy & activity → Mic & cam with Shizuku. Check the system dashboard for comparison. Test Activity before and after granting Usage Access. Revoke it and confirm the activity page stops presenting its history. Compare microphone grants with Android app info.
 3. Compare frame timing runs with the same refresh mode and temperature. Switch away during the test and check that it stops.
 4. Where authorized, check local recovery, command rejection and Shizuku survival across screen lock. Disconnect the service and confirm monitoring still works.
-5. Record API level, model, feature and expected/observed behavior. Never attach an unreviewed command log.
+5. In Tools → Storage cleaner test a disposable folder with two identical copies and an unrelated file. Check duplicates, cancel one deletion, then delete one test copy and verify both other files remain.
+6. Record API level, model, feature and expected/observed behavior. Never attach an unreviewed command log.

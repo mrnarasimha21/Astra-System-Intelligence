@@ -3,6 +3,7 @@
 - [x] Import and audit 1.0.1 with the existing application ID and signer.
 - [x] Add CI, a device profile and an Android-independent core.
 - [x] Ship initial diagnostic screens for frame pacing, permissions and usage events.
+- [x] Alpha 2 — Sensor access history, offscreen graphics and user-selected file cleanup.
 - [ ] 2.0 — Expand the compatibility matrix and verify permissions and migrations on physical devices.
 - [ ] 2.1: hardware, battery, performance and process diagnostics.
 - [ ] 2.2: privacy, security, network.

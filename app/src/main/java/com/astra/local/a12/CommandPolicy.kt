@@ -39,7 +39,13 @@ object CommandPolicy {
         listOf("cat","/sys/class/power_supply/bms/current_now")
     )
     val cpuRead = listOf("dumpsys","cpuinfo")
+    val historyReads=listOf("CAMERA","RECORD_AUDIO").map { listOf("dumpsys","appops","--op",it,"--include-discrete","25") }
+    val auditOps = listOf("CAMERA","RECORD_AUDIO","FINE_LOCATION","COARSE_LOCATION")
+    fun auditArgs(packageId:String,op:String) = listOf("cmd","appops","get","--user","0",packageId,op)
+    fun auditTarget(p:String) = p.length <= 255 && p.matches(identifier)
     fun allowed(a: List<String>): Boolean = when {
+        a.size==7 && a==auditArgs(a[5],a[6]) && auditTarget(a[5]) && a[6] in auditOps -> true
+        a in historyReads -> true
         a in gpuReads || a in currentReads || a == cpuRead || a == listOf("am","kill-all") -> true
         a.size == 3 && a.take(2) == listOf("am","force-stop") -> forcePkg(a[2])
         a.size == 4 && a.take(3) == listOf("cmd","power","set-fixed-performance-mode-enabled") -> a[3] in setOf("true","false")

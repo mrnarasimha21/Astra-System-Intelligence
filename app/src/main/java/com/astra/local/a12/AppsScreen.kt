@@ -53,7 +53,7 @@ import androidx.activity.compose.BackHandler
         verticalArrangement=Arrangement.spacedBy(11.dp)) {
         item { Heading("Apps & processes") }
         item { UnitCard {
-            Entry(R.drawable.ic_shield,"Privacy & activity","Review sensitive grants and recent activity",Sky) { privacy=true }
+            Entry(R.drawable.ic_shield,"Privacy & activity","Mic & camera history, permissions and app activity",Sky) { privacy=true }
         } }
         if(DeviceGate.canConnect) item { NeedsAccess(d) }
         if(DeviceGate.canConnect) item {

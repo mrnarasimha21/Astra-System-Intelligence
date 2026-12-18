@@ -25,7 +25,7 @@ data class ProcessSample(val time:Long, val cpuMs:Long) {
 }
 
 enum class Access(val label:String) { MIC("Microphone"), CAMERA("Camera"), LOCATION("Location"), BACKGROUND("Background location") }
-data class AuditRow(val pkg:String,val label:String,val granted:Set<Access>,val requested:Set<Access>) {
+data class AuditRow(val pkg:String,val label:String,val granted:Set<Access>,val requested:Set<Access>,val unknown:Set<Access> = emptySet(),val complete:Boolean=true) {
     fun matches(filter:Access?,search:String):Boolean =
         (filter == null || filter in granted) &&
             (pkg.contains(search.trim(),true) || label.contains(search.trim(),true))

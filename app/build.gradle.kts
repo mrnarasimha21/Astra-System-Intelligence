@@ -2,7 +2,7 @@ plugins { alias(libs.plugins.android.application); alias(libs.plugins.kotlin.and
 android {
     namespace = "com.astra.local.a12"
     compileSdk = 35
-    defaultConfig { applicationId = "com.astra.local.a12"; minSdk = 26; targetSdk = 34; versionCode = 3; versionName = "2.0.0-alpha01" }
+    defaultConfig { applicationId = "com.astra.local.a12"; minSdk = 26; targetSdk = 34; versionCode = 4; versionName = "2.0.0-alpha02" }
     buildFeatures { compose = true; aidl = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }

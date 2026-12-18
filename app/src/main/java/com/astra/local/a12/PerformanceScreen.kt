@@ -18,6 +18,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.astra.core.FrameRun
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlin.math.*
 
@@ -96,9 +98,18 @@ import kotlin.math.*
         Metric("Refresh rate",hz?.let { "${num(it)} Hz" } ?: "Unknown")
         Metric("GPU clock",sensors?.gpuText ?: if(DeviceGate.canConnect) "Unchecked" else "Restricted")
         Metric("GPU utilization","Unavailable")
+        val info=vm.graphics.live()
+        if(info!=null) {
+            Metric("Vendor",info.vendor)
+            Metric("GL driver",info.driver)
+            Metric("Shaders",info.shading)
+            Metric("Vulkan advertised",info.vulkan)
+            if(info.texture>0) Metric("Max texture edge","${info.texture} px")
+        }
         sensors?.let { Note(it.note) }
         if(d.ready()) Action("Refresh sensor snapshot") { vm.refreshSensors() }
     }
+    GraphicsTest(d)
     FrameTest(d,hz)
     UnitCard {
         TitleIcon(R.drawable.ic_ram,"Resource pressure")
@@ -176,5 +187,44 @@ import kotlin.math.*
             Metric("Long intervals","${r.slow} · ${num(r.latePercent)}%")
         }
         if(runs.isNotEmpty()) Note("Long intervals exceed 1.5 refresh periods. Compare at the same refresh rate. The last two runs stay in memory only.")
+    }
+}
+
+@Composable private fun GraphicsTest(d:Desk) {
+    val hardware=d.vm.hardware.live()
+    val scope=rememberCoroutineScope()
+    var running by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf("") }
+    var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { job?.cancel() }
+    UnitCard {
+        TitleIcon(R.drawable.ic_chart,"Offscreen graphics test",Sky)
+        Note("Times a 256 × 256 OpenGL shader, including driver and CPU waits. This works independently of GPU clock permissions. Lower times mean faster draws here.")
+        Metric("Thermal status",hardware?.thermalName ?: "Unavailable")
+        if(hardware?.hot==true) Note("Let the phone cool before testing.",Amber)
+        if(result.isNotEmpty()) Note(result,Mint)
+        Action(if(running) "Stop test" else "Run graphics test",running || hardware?.hot==false) {
+            if(running) job?.cancel() else {
+                running=true
+                result="Drawing…"
+                val initial=hardware?.thermalName
+                job=scope.launch {
+                    try {
+                        val values=withContext(Dispatchers.Default) {
+                            drawSample { isActive && d.vm.hardware.value?.hot==false }
+                        }
+                        val end=d.vm.hardware.value
+                        result=when {
+                            end?.hot==true -> "Stopped due to temperature or thermal status."
+                            values==null || values.size<5 -> "Insufficient reliable samples on this driver."
+                            else -> "${values.size} draws · median ${num(values[(values.size-1)/2],3)} ms · p95 ${num(values[ceil(values.size*.95).toInt()-1],3)} ms\nThermal status $initial → ${end?.thermalName}. Timing alone cannot prove throttling."
+                        }
+                    } finally {
+                        if(!isActive) result="Test stopped."
+                        running=false
+                    }
+                }
+            }
+        }
     }
 }

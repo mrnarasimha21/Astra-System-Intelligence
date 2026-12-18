@@ -61,7 +61,7 @@ data class SensorReport(val results:List<SensorResult>,val at:Long = System.curr
 }
 
 fun sensorReport(current:CurrentReading?,source:String?,charging:String?,report:SensorReport?):String = buildString {
-    appendLine("Astra 2.0.0-alpha01 · sensor check")
+    appendLine("Astra 2.0.0-alpha02 · sensor check")
     appendLine("Power = ${source ?: "unknown"} · ${charging ?: "unknown"}")
     if(current!=null) {
         appendLine("Now (µA) = ${current.nowUa ?: "N/A"} · same for ${current.unchangedSeconds} s")

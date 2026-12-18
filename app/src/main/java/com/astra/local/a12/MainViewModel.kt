@@ -2,6 +2,8 @@ package com.astra.local.a12
 
 import android.app.Application
 import android.os.Build
+import com.astra.core.HistoryRead
+import com.astra.core.SensorHistory
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -16,10 +18,14 @@ class MainViewModel(app: Application): AndroidViewModel(app) {
     val currentCpu=MutableStateFlow<Double?>(null)
     val runs=MutableStateFlow<List<com.astra.core.FrameRun>>(emptyList())
     val renderer=MutableStateFlow<String?>(null)
+    val graphics=MutableStateFlow<GraphicsInfo?>(null)
     fun detectGpu() {
         if(renderer.value!=null) return
         renderer.value="Reading…"
-        viewModelScope.launch(Dispatchers.IO) { renderer.value=readRenderer() ?: "Unavailable" }
+        viewModelScope.launch(Dispatchers.IO) {
+            graphics.value=readGraphics(getApplication())
+            renderer.value=graphics.value?.renderer ?: "Unavailable"
+        }
     }
     private val picker = AppPicker(app)
     private val backup = BackupManager(app)
@@ -59,6 +65,8 @@ class MainViewModel(app: Application): AndroidViewModel(app) {
         viewModelScope.launch {
             combine(status,confirmed) { s,c -> c && s=="Connected" }.distinctUntilChanged().collect {
                 probe.value = null
+                appOpsReport.value=null
+                timeline.value=null
                 if (it) checkAccess()
             }
         }
@@ -168,6 +176,39 @@ class MainViewModel(app: Application): AndroidViewModel(app) {
         if(keys.any { it in PerfCommands.settings }) mark("")
         refreshApps()
         msg
+    }
+    val timeline=MutableStateFlow<HistoryRead?>(null)
+    fun sensorTimeline() = operate("Reading camera and microphone history") {
+        timeline.value=null
+        val reports=mutableListOf<HistoryRead>()
+        for(args in CommandPolicy.historyReads) {
+            if(!canEdit) break
+            val r=bridge.execute(args)
+            val parsed=SensorHistory.parse(r.stdout,args[3],System.currentTimeMillis())
+            reports.add(parsed.copy(partial=parsed.partial || !r.ok))
+            log.append(args,r.copy(stdout="[Private AppOps report omitted · ${parsed.events.size} records]",stderr=if(r.stderr.isEmpty()) "" else "[Private diagnostics omitted]"))
+            if(r.code in 124..126) break
+        }
+        if(canEdit) timeline.value=HistoryRead(reports.flatMap { it.events }.sortedByDescending { it.at },
+            reports.size!=2 || reports.any { it.partial })
+        ""
+    }
+    val appOpsReport=MutableStateFlow<Pair<String,List<String>>?>(null)
+    fun inspectAccess(pkg:String) = operate("Checking sensor operations") {
+        require(CommandPolicy.auditTarget(pkg))
+        appOpsReport.value=null
+        val details=mutableListOf<String>()
+        for(op in CommandPolicy.auditOps) {
+            if(!canEdit) break
+            val args=CommandPolicy.auditArgs(pkg,op)
+            val result=bridge.execute(args)
+            log.append(args,result)
+            val answer=if(!result.ok || result.stdout.isBlank()) "No report available" else result.stdout.trim().take(400)
+            details.add("$op · $answer")
+            if(result.code in 124..126) break
+        }
+        if(canEdit) appOpsReport.value=pkg to details
+        ""
     }
     fun sampleCpu() = operate("Reading CPU report") {
         this@MainViewModel.cpu.value = cpu()
