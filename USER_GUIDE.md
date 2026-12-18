@@ -1,0 +1,93 @@
+# Astra System Intelligence
+
+**Astra 1.0.1** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
+
+## Updating from 1.0.0
+
+Tap **Astra-1.0.1.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
+
+## Current and GPU diagnostics
+
+Open **Battery → Sensor diagnostics** with the charger unplugged. Leave the screen open and the power source unchanged for 60–90 seconds. This test includes screen power consumption. For overnight drain use the separate standby test.
+
+- **Net current** uses Android's instantaneous battery reading. Positive values normally indicate net charging. Readings below one milliamp retain their microamp units. Raw values remain visible in diagnostics, including zero and possible sign conflicts.
+- **Gauge avg.** uses Android's average if the instantaneous reading is unavailable, zero, inconsistent, out of range or unchanged for 32 seconds. The gauge sets its own averaging period. Identical readings can also reflect a steady load.
+- **Est. avg.** is the signed change in the reported charge counter in microamp-hours divided by elapsed hours. The app converts the result to milliamps for display when appropriate. The sample window spans 60 to 180 seconds, requires recent movement and resets if the power source or status changes, or the samples are more than 12 seconds apart. This is an estimate. Coarse counters and dual-cell reporting can affect it.
+- **Sampling** or **No data** means Android has not yet supplied a reliable number. A flat zero does not establish zero drain. Use a timed test for percentage change if the gauge supplies no usable current or counter.
+- **Tools → Sensor diagnostics → Refresh sensor snapshot** uses a connected Shizuku shell. Astra checks the KGSL driver clock and two current-frequency paths, then reads the battery and BMS current files. These are discrete read-only snapshots. Driver signs can vary. The shell values remain separate from live Android readings. All paths and results can be copied with **Copy sensor report**, without the general command history.
+- **Access denied** means a GPU read was refused and no alternate path supplied a usable value. A driver reporting zero is shown separately. Astra cannot elevate shell privileges, change GPU clocks or remove charging limits. The monitor and available display profiles keep working independently of GPU access.
+
+## Start on the phone
+
+1. If you previously changed the same settings in LocalPerf-A12, use that app's restore screen first if you want the older baseline. Keep LocalPerf installed until you have recovered any settings you need. The apps cannot share private backups.
+2. Open the signed APK on your phone and follow the Android installer. The source ZIP is for rebuilding. No compiler, PC, root or bootloader change is needed to run the supplied APK.
+3. Open **Astra**. Home and Battery work without Shizuku. No system setting is changed at launch.
+4. For system controls, start the existing Shizuku service in shell mode. In **Tools**, confirm stock Realme UI 3.0 only if it matches the About screen. Tap **Connect or refresh** and grant permission in Shizuku. If a previous denial blocks the prompt, review the authorization in Shizuku. Reconnect if Shizuku stops or the phone restarts.
+5. The automatic check reads five settings and requests a read-only sensor snapshot. A blocked GPU reading is normal on some F.25 builds. It does not prevent the other controls from working. A rejected setting or permission error is recorded under **Tools → Command log**. Monitor-only use needs no change to Realme permission safeguards.
+6. Start with **Profiles → Battery** if you want a shorter timeout and no system animation. The review screen lists the actual changes. Turn on Android Battery Saver separately through the settings shortcut if desired.
+7. Use **Tools → Restore original defaults** before clearing data or uninstalling. Copy the recovery commands to a safe place first if you need a fallback.
+
+### Compatibility
+
+The privileged controls require Android 12 API 31, a Realme manufacturer string, an RMX2170 or RMX2170L1 model, a user build with release keys, the owner account, explicit firmware confirmation and Shizuku running as UID 2000. The tool shows whether the reported build matches F.25 or Q.202212131525. Confirmation resets on firmware fingerprint changes. This device check does not authenticate firmware cryptographically. A nonmatching Android phone may run the read-only screens. Android 12 or newer is required to install.
+
+## Compare battery results
+
+**Standby.** Unplug and start a test. Lock the phone and finish in the morning. Repeat under similar conditions, for example once on your usual connection and once in airplane mode if you already intend to use it. Astra never changes your connectivity. Averages are shown when at least one qualifying standby run of an hour or more is available for each group.
+
+**In use.** Repeat the same task at similar brightness and signal strength. A rate of −1.00 pp/h means loss of one battery percentage point each hour. Battery percentage is rounded by Android. Longer tests reduce the effect of rounding.
+
+**Charging.** Connect the charger before starting and finish while connected. Compare similar charge ranges. The current label identifies the Android reading or the estimate selected. It cannot measure the power at the charger, prove SuperDart wattage or give a reliable battery health percentage. Contradictory current readings are flagged.
+
+The first and last battery readings are saved locally. Foreground readings refresh roughly every four seconds. The app stops polling when its screen is no longer visible. There is no wake lock or continuous background service. A pair of readings cannot reveal a brief charge, a mode change that was undone or screen use in between. The test label is user-selected. Short tests under ten minutes and inconsistent endpoints do not receive a rate. Android's thermal status and battery temperature are separate measurements. Headroom is sampled at intervals of at least twelve seconds when available.
+
+## What changes
+
+| Profile | Three animation scales | Window blur | Screen timeout |
+| --- | --- | --- | --- |
+| Battery | 0.0 | Off | At most 30 seconds, preserving an existing shorter positive timeout |
+| Balanced | 0.5 | First saved value | First saved value |
+| Responsive | 0.0 | Off | First saved value |
+| Custom | 0.0, 0.5 or 1.0 | Original, off or allowed | Original, 15, 30, 60 or 120 seconds |
+
+Suggestions use battery level, Battery Saver and thermal readings. Applying a profile always requires confirmation. A profile alters display behavior. It cannot raise GPU clocks, replace a battery, change charging limits, verify a frame-rate improvement or guarantee longer runtimes. "Last applied" is historical. Android and other apps can subsequently change values.
+
+**Performance test.** Fixed performance is optional, separate from the profiles and hardware dependent. It may increase heat and battery use. If you request it for a short benchmark, turn it off manually afterward. It can remain set when you close Astra. The app blocks new on requests if the device reports thermal pressure, battery temperature above 40 °C, no temperature reading, Battery Saver or less than 20% charge. System thermal protections remain active.
+
+**Apps.** A CPU snapshot reads Android's cached CPU report when requested. It may contain process names and may represent an earlier interval. Trimming uses Android's cached-process policy. The OS decides which processes are eligible. Direct force-stop is a separate, confirmed, single-app action with exclusions for system apps, launchers, keyboards, active administrators and selected sensitive apps. The list cannot identify every essential app. Stopping one can interrupt jobs or notifications until the next launch. Open it manually to resume. No bulk stop runs in a profile.
+
+**Game Mode.** Pick an eligible launcher app in Apps. The combined action saves the original overlay, writes and verifies the selected performance factor and 0.75 battery factor, then requests Performance mode. Restart the game. A stored overlay and a successful command do not establish actual resolution or frame rate. An unsupported game or ROM can ignore either feature. A failed mode request can leave a saved overlay. Use Restore. ART options affect managed code only. An immediate compile rejection pauses more attempts for that package until you repeat the checks. A timed-out client does not necessarily stop Android's underlying compiler.
+
+**Optional apps.** Only Realme Store and Realme Community are candidates for disabling. The tool checks the package's enabled state, saves it, and uses per-user commands. There is no uninstall operation. Apps already disabled outside Astra are left alone. System packages that the ROM hides or protects might be unavailable.
+
+## Recovery and privacy
+
+Astra keeps `backup_snapshot.json` in private app storage. The first read of a modified setting or game overlay is kept across repeated changes. A shell result of `null` is interpreted as absence and restored by deleting the key. The shell cannot distinguish literal "null" from absence. Profile changes preflight all five values, persist first values before any write and verify read-backs. If an update fails, Astra attempts to roll the batch back to the immediately previous values. A missed rollback or failed restore retains recovery entries.
+
+Fixed mode recovery requests off. Game Mode recovery requests Standard. Optional ART recovery requests speed-profile. There is no portable snapshot of those original states. Display and overlay recovery re-read stored values. Manual recovery copies include all pending items, including ART. Commands for Termux expect your authorized Shizuku rish shell. Review commands before running them. Outside edits bypass Astra's log and leave its backup intact. Do not clear data or uninstall until changes are restored.
+
+The permission check in Gradle rejects both network permissions in merged manifests. There are no runtime HTTP clients, telemetry, ads, account, location or storage permissions. The APK uses the Shizuku permission and an app-private AndroidX signature permission. Results remain on the device. The command log is bounded to the newest 200 entries or about 175,000 characters, with a 32 KiB limit for each captured stream. Battery history retains 40 completed tests. Copying information sends it to your phone's clipboard, where you decide how to share it. No private signing key is supplied.
+
+## Rebuild
+
+Use JDK 17, Android SDK Platform 35 and Android SDK Build Tools 34.0.0 or the matching version chosen by AGP 8.7.3. The project includes the Gradle 8.9 wrapper and its distribution checksum. Set ANDROID_HOME or configure local.properties as usual. Dependencies must be available to the build machine on the first sync. The installed app works offline.
+
+```sh
+./gradlew testDebugUnitTest lintDebug assembleDebug
+./gradlew assembleRelease
+```
+
+The debug APK goes to `app/build/outputs/apk/debug/app-debug.apk`. The release task produces a minified unsigned APK. Use Android Studio's signed APK workflow and a key you control for your own release. Android requires the same signing identity for an in-place update. A personal rebuild cannot replace the supplied signed APK in place without its key. Restore and export before switching signing identities.
+
+See VALIDATION.md for the scope of the checks. The code is licensed under Apache 2.0, with dependencies under their respective licenses.
+
+## References
+
+- [Shizuku API and UserService](https://github.com/RikkaApps/Shizuku-API)
+- [Android battery measurements](https://developer.android.com/reference/android/os/BatteryManager)
+- [Linux battery sensor units](https://docs.kernel.org/power/power_supply_class.html)
+- [Qualcomm KGSL clock interface](https://android.googlesource.com/kernel/msm/+/65da178d9f37a94371ac951603881eee7c85773b/drivers/gpu/msm/kgsl_pwrctrl.c)
+- [Power and thermal readings](https://developer.android.com/reference/android/os/PowerManager)
+- [Game Mode interventions](https://developer.android.com/games/optimize/adpf/gamemode/gamemode-interventions)
+- [Fixed performance mode](https://developer.android.com/games/optimize/adpf/fixed-performance-mode)
+

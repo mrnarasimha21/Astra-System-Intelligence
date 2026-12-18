@@ -1,0 +1,2 @@
+-keep class com.astra.local.a12.ShellUserService { public <init>(); *; }
+-keep class com.astra.local.a12.IShellService$Stub { *; }

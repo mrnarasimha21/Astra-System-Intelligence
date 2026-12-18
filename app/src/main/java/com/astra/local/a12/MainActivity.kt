@@ -1,0 +1,157 @@
+package com.astra.local.a12
+
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Locale
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+class MainActivity: ComponentActivity() {
+    private val vm by viewModels<MainViewModel>()
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { vm.watch() }
+        }
+        setContent { MaterialTheme(colorScheme = Colors) {
+            AstraApp(vm,::copy,::open)
+        } }
+    }
+    override fun onResume() {
+        super.onResume()
+        vm.connect()
+        vm.refreshApps()
+    }
+    private fun copy(text: String) {
+        requireNotNull(getSystemService(ClipboardManager::class.java)).setPrimaryClip(ClipData.newPlainText("Astra",text))
+    }
+    private fun open(action: String) {
+        val intent = when {
+            action.startsWith("app:") -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package",action.removePrefix("app:"),null))
+            action == "shizuku" -> packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
+            else -> Intent(action)
+        }
+        runCatching { startActivity(requireNotNull(intent)) }.onFailure {
+            runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                .onFailure { vm.message.value = "Settings are unavailable" }
+        }
+    }
+}
+
+enum class Tab(val title:String,val icon:Int) {
+    HOME("Home",R.drawable.ic_overview), BATTERY("Battery",R.drawable.ic_cell),
+    PROFILES("Profiles",R.drawable.ic_sliders), APPS("Apps",R.drawable.ic_apps), TOOLS("Tools",R.drawable.ic_tool)
+}
+
+@Composable fun <T> StateFlow<T>.live() = collectAsStateWithLifecycle().value
+class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Unit, val nav:(Tab)->Unit) {
+    @Composable fun ready() = vm.status.live()=="Connected" && vm.confirmed.live() && !vm.busy.live()
+}
+
+@Composable fun AstraApp(vm:MainViewModel, copy:(String)->Unit, open:(String)->Unit) {
+    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    val desk = remember(vm) { Desk(vm,copy,open) { tab = it } }
+    val status = vm.status.live()
+    val working = vm.working.live()
+    val message = vm.message.live()
+    BackHandler(tab != Tab.HOME) { tab = Tab.HOME }
+    val snack = remember { SnackbarHostState() }
+    LaunchedEffect(message) {
+        if (message.isNotBlank()) {
+            snack.showSnackbar(message, withDismissAction=true, duration=SnackbarDuration.Long)
+            vm.message.compareAndSet(message,"")
+        }
+    }
+    Scaffold(containerColor = Ink,
+        snackbarHost = { SnackbarHost(snack) },
+        bottomBar = {
+            Column(Modifier.fillMaxWidth().background(Color(0xff101a21))) {
+                HorizontalDivider(color=Line)
+                Row(Modifier.fillMaxWidth().padding(vertical=6.dp), verticalAlignment=Alignment.CenterVertically) {
+                    Tab.entries.forEach { t ->
+                        val selected=tab==t
+                        val color=if(selected) Mint else Muted
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                            .clickable { tab=t }.padding(vertical=6.dp), horizontalAlignment=Alignment.CenterHorizontally) {
+                            Box(Modifier.size(46.dp,29.dp).clip(CircleShape)
+                                .background(if(selected) Mint.copy(.12f) else Color.Transparent), contentAlignment=Alignment.Center) {
+                                Glyph(t.icon,color,21)
+                            }
+                            Text(t.title,fontSize=11.sp,lineHeight=16.sp,color=color,fontWeight=FontWeight.Medium)
+                        }
+                    }
+                }
+            }
+        }
+    ) { insets ->
+        Column(Modifier.fillMaxSize().padding(insets)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal=17.dp,vertical=8.dp),
+                verticalAlignment=Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.brand),null,Modifier.size(33.dp).graphicsLayer { scaleX=1.62f; scaleY=1.62f },tint=Color.Unspecified)
+                Spacer(Modifier.width(7.dp))
+                Text("Astra",fontSize=24.sp,letterSpacing=(-.9).sp,fontWeight=FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                val label = when {
+                    status=="Connected" && vm.confirmed.live() -> "Shizuku"
+                    status=="Connecting" -> "Connecting"
+                    else -> "Monitor only"
+                }
+                Row(Modifier.clip(CircleShape).clickable { tab=Tab.TOOLS }.background(Panel2)
+                    .padding(horizontal=12.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically,
+                    horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                    Box(Modifier.size(7.dp).background(if(label=="Shizuku") Mint else Amber,CircleShape))
+                    Text(label, fontSize=12.sp,lineHeight=16.sp,fontWeight=FontWeight.Medium)
+                }
+            }
+            if(working.isNotEmpty()) {
+                Text(working, Modifier.padding(horizontal=20.dp,vertical=5.dp), fontSize=13.sp,color=Mint)
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            Box(Modifier.weight(1f)) {
+                key(tab) {
+                    when(tab) {
+                        Tab.HOME -> Home(desk)
+                        Tab.BATTERY -> BatteryScreen(desk)
+                        Tab.PROFILES -> ProfilesScreen(desk)
+                        Tab.APPS -> AppsScreen(desk)
+                        Tab.TOOLS -> ToolsScreen(desk)
+                    }
+                }
+            }
+        }
+    }
+}

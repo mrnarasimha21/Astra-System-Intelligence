@@ -15,3 +15,9 @@ keypass*
 *.apk
 *.aab
 diagnostic-exports/
+
+.kotlin/
+*.log
+*.idsig
+.cxx/
+.externalNativeBuild/
