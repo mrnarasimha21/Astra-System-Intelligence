@@ -10,7 +10,7 @@ enum class CurrentKind(val label: String) {
 data class CurrentReading(
     val nowUa: Int?, val averageUa: Int?, val counterUah: Int?,
     val ua: Int?, val kind: CurrentKind, val detail: String,
-    val unchangedSeconds: Long, val windowSeconds: Long
+    val unchangedSeconds: Long, val windowSeconds: Long, val deltaUah: Int? = null
 ) {
     val ma get() = ua?.let { (it / 1000.0).roundToInt() }
     fun display() = ua?.let { v ->
@@ -53,12 +53,13 @@ class CurrentMonitor {
         fun usable(v:Int?) = v != null && v != 0 && v in -20_000_000..20_000_000 &&
             !currentIsConflicting(source,status,v)
         fun result(value:Int?, kind:CurrentKind, reason:String) =
-            CurrentReading(nowUa,averageUa,counter,value,kind,reason,unchanged,interval/1000)
+            CurrentReading(nowUa,averageUa,counter,value,kind,reason,unchanged,interval/1000,
+                if (points.size > 1) points.last().charge - points.first().charge else null)
         val conflict = currentIsConflicting(source,status,nowUa)
         val reason = when {
             nowUa == null -> "Android did not report instantaneous current."
             nowUa == 0 -> "Android reported zero. This alone cannot confirm zero drain."
-            conflict -> "The current sign conflicts with the power state."
+            conflict -> "Raw reading ${nowUa.signed()} µA conflicts with the power state. Sign and scale are unverified."
             !usable(nowUa) -> "The reported current is outside the expected range."
             unchanged >= 32 -> "The instantaneous reading has stayed identical for ${unchanged} s."
             else -> return result(nowUa,CurrentKind.NOW,"Live reading from Android. Positive means net charge into the battery.")

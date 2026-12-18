@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "AstraSystem"
 include(":app")
+include(":core")

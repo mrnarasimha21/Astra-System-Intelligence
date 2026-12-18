@@ -13,6 +13,14 @@ import kotlinx.coroutines.withContext
 
 class MainViewModel(app: Application): AndroidViewModel(app) {
     private val monitor = HardwareMonitor(app)
+    val currentCpu=MutableStateFlow<Double?>(null)
+    val runs=MutableStateFlow<List<com.astra.core.FrameRun>>(emptyList())
+    val renderer=MutableStateFlow<String?>(null)
+    fun detectGpu() {
+        if(renderer.value!=null) return
+        renderer.value="Reading…"
+        viewModelScope.launch(Dispatchers.IO) { renderer.value=readRenderer() ?: "Unavailable" }
+    }
     private val picker = AppPicker(app)
     private val backup = BackupManager(app)
     private val log = CommandLog(app)
@@ -76,10 +84,14 @@ class MainViewModel(app: Application): AndroidViewModel(app) {
     }
     // Called only while the Activity is started. Do not wake the device for samples.
     suspend fun watch() = withContext(Dispatchers.IO) {
+        var previous:com.astra.core.ProcessSample?=null
         while (true) {
             try {
                 val h = monitor.read()
                 hardware.value = h
+                val next=com.astra.core.ProcessSample(h.elapsed,android.os.Process.getElapsedCpuTime())
+                currentCpu.value=next.usageSince(previous)
+                previous=next
                 trace.value = (trace.value.filter { h.elapsed - it.elapsed <= 5 * 60000 } + h).takeLast(100)
             } catch(e: Exception) {
                 if (e is CancellationException) throw e

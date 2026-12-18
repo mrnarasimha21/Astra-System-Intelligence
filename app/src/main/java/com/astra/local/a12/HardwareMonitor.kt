@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
@@ -17,7 +18,7 @@ data class HardwareState(
     val screenTimeout: Int?, val boot: Int?, val at: Long, val elapsed: Long
 ) {
     val currentMa get() = current.ma
-    val hot get() = (temp ?: 0f) > 40f || (thermal ?: 0) >= PowerManager.THERMAL_STATUS_MODERATE
+    val hot get() = (temp ?: 0f) > 40f || (Build.VERSION.SDK_INT >= 29 && (thermal ?: 0) >= PowerManager.THERMAL_STATUS_MODERATE)
     val thermalName get() = listOf("None", "Light", "Moderate", "Severe", "Critical", "Emergency", "Shutdown")
         .getOrNull(thermal ?: -1) ?: "Unavailable"
     val plugLabel get() = powerSource ?: "Unknown"
@@ -36,7 +37,7 @@ class HardwareMonitor(private val context: Context) {
 
     @Synchronized fun read(): HardwareState {
         val now = SystemClock.elapsedRealtime()
-        if (now - lastHeadroom >= 12000L) {
+        if (Build.VERSION.SDK_INT >= 30 && now - lastHeadroom >= 12000L) {
             headroom = runCatching { power.getThermalHeadroom(10).takeIf { it.isFinite() && it >= 0f } }.getOrNull()
             lastHeadroom = now
         }
@@ -69,7 +70,7 @@ class HardwareMonitor(private val context: Context) {
                 prop(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)),
             extra(BatteryManager.EXTRA_TEMPERATURE)?.div(10f),
             extra(BatteryManager.EXTRA_VOLTAGE)?.takeIf { it > 0 }, mem.availMem, mem.totalMem, mem.lowMemory,
-            runCatching { power.currentThermalStatus }.getOrNull(), headroom, power.isPowerSaveMode,
+            if(Build.VERSION.SDK_INT>=29) runCatching { power.currentThermalStatus }.getOrNull() else null, headroom, power.isPowerSaveMode,
             runCatching { Settings.Global.getInt(resolver, Settings.Global.AIRPLANE_MODE_ON) != 0 }.getOrNull(),
             runCatching { Settings.System.getInt(resolver, Settings.System.SCREEN_OFF_TIMEOUT) }.getOrNull(),
             runCatching { Settings.Global.getInt(resolver, Settings.Global.BOOT_COUNT) }.getOrNull(),

@@ -28,6 +28,11 @@ import androidx.activity.compose.BackHandler
 
 @Composable fun AppsScreen(d:Desk) {
     val vm=d.vm
+    var privacy by rememberSaveable { mutableStateOf(false) }
+    if(privacy) {
+        PrivacyScreen(d) { privacy=false }
+        return
+    }
     val apps=vm.apps.live()
     val ready=d.ready()
     val cpu=vm.cpu.live()
@@ -47,8 +52,11 @@ import androidx.activity.compose.BackHandler
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(17.dp,6.dp,17.dp,24.dp),
         verticalArrangement=Arrangement.spacedBy(11.dp)) {
         item { Heading("Apps & processes") }
-        item { NeedsAccess(d) }
-        item {
+        item { UnitCard {
+            Entry(R.drawable.ic_shield,"Privacy & activity","Review sensitive grants and recent activity",Sky) { privacy=true }
+        } }
+        if(DeviceGate.canConnect) item { NeedsAccess(d) }
+        if(DeviceGate.canConnect) item {
             UnitCard {
                 Entry(R.drawable.ic_cpu,"CPU snapshot",cpu?.let { "${whenLocal(it.at)} · ${it.total?.let { v -> num(v)+"% total" } ?: "Per-process sample"}" }
                     ?: "Read Android’s CPU report",Sky) { showCpu=!showCpu }
@@ -108,9 +116,10 @@ import androidx.activity.compose.BackHandler
         Section(app.label)
         Note(p)
         Action("Open Android app info") { d.open("app:$p") }
-        if(app.canStop) Action("Force-stop this app",ready) { prompt="stop" }
+        if(DeviceGate.canConnect && app.canStop) Action("Force-stop this app",ready) { prompt="stop" }
         else Note("Protected from direct force-stop.",Lime)
     }
+    if(!DeviceGate.canConnect) return@Page
     NeedsAccess(d)
     UnitCard {
         TitleIcon(R.drawable.ic_game,"Game Mode",Lime)

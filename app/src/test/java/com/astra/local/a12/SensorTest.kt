@@ -115,4 +115,13 @@ class SensorTest {
         }
         assertFalse(CommandPolicy.allowed(listOf("cat","/sys/class/kgsl/kgsl-3d0/max_gpuclk")))
     }
+
+    @Test fun rawConflictAndCounterChangeRemainVisible() {
+        for(i in 0..10) read(i*4,128,charge=1_530_000)
+        val v=read(44,128,charge=1_529_000)
+        assertNull(v.ua)
+        assertTrue(v.detail.contains("+128"))
+        assertEquals(-1000,v.deltaUah)
+        assertTrue(sensorReport(v,"Unplugged","Not charging",null).contains("Counter change (µAh) = -1000"))
+    }
 }

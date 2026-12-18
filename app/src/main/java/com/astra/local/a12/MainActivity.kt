@@ -74,7 +74,7 @@ class MainActivity: ComponentActivity() {
 
 enum class Tab(val title:String,val icon:Int) {
     HOME("Home",R.drawable.ic_overview), BATTERY("Battery",R.drawable.ic_cell),
-    PROFILES("Profiles",R.drawable.ic_sliders), APPS("Apps",R.drawable.ic_apps), TOOLS("Tools",R.drawable.ic_tool)
+    PERFORMANCE("Perf",R.drawable.ic_pulse), PROFILES("Profiles",R.drawable.ic_sliders), APPS("Apps",R.drawable.ic_apps), TOOLS("Tools",R.drawable.ic_tool)
 }
 
 @Composable fun <T> StateFlow<T>.live() = collectAsStateWithLifecycle().value
@@ -102,8 +102,8 @@ class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Uni
             Column(Modifier.fillMaxWidth().background(Color(0xff101a21))) {
                 HorizontalDivider(color=Line)
                 Row(Modifier.fillMaxWidth().padding(vertical=6.dp), verticalAlignment=Alignment.CenterVertically) {
-                    Tab.entries.forEach { t ->
-                        val selected=tab==t
+                    Tab.entries.filterNot { it==Tab.PROFILES }.forEach { t ->
+                        val selected=tab==t || (tab==Tab.PROFILES && t==Tab.TOOLS)
                         val color=if(selected) Mint else Muted
                         Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
                             .clickable { tab=t }.padding(vertical=6.dp), horizontalAlignment=Alignment.CenterHorizontally) {
@@ -146,6 +146,7 @@ class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Uni
                     when(tab) {
                         Tab.HOME -> Home(desk)
                         Tab.BATTERY -> BatteryScreen(desk)
+                        Tab.PERFORMANCE -> PerformanceScreen(desk)
                         Tab.PROFILES -> ProfilesScreen(desk)
                         Tab.APPS -> AppsScreen(desk)
                         Tab.TOOLS -> ToolsScreen(desk)

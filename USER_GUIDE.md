@@ -1,10 +1,18 @@
 # Astra System Intelligence
 
-**Astra 1.0.1** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
+**Astra 2.0 alpha 1** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
 
-## Updating from 1.0.0
+## Updating from a signed 1.0.x build
 
-Tap **Astra-1.0.1.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
+Tap **Astra-2.0.0-alpha01.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
+
+## What's new
+
+**Perf** shows the graphics renderer and screen refresh rate, alongside CPU time spent by Astra. CPU percentages use one logical core as 100%. The on-demand device CPU snapshot still requires a compatible Shizuku connection. Run the eight-second test twice to compare how regularly Android delivers frame callbacks. The p95 value is the interval at or below which 95% of the samples fall. Delays can come from CPU scheduling, rendering, app work or other activity.
+
+**Apps → Privacy & activity** reviews sensor grants for visible apps. Tap a row for Android app settings. The optional Last 24 hours view reads recent activity transitions and supported foreground service events from Android. Grant Usage Access from the system page only if desired. It is never needed for the permission audit or battery tests.
+
+**Tools → Device capabilities** describes your profile and offers a compatibility report. Keeping Developer options off is fine for standalone features.
 
 ## Current and GPU diagnostics
 
@@ -24,12 +32,12 @@ Open **Battery → Sensor diagnostics** with the charger unplugged. Leave the sc
 3. Open **Astra**. Home and Battery work without Shizuku. No system setting is changed at launch.
 4. For system controls, start the existing Shizuku service in shell mode. In **Tools**, confirm stock Realme UI 3.0 only if it matches the About screen. Tap **Connect or refresh** and grant permission in Shizuku. If a previous denial blocks the prompt, review the authorization in Shizuku. Reconnect if Shizuku stops or the phone restarts.
 5. The automatic check reads five settings and requests a read-only sensor snapshot. A blocked GPU reading is normal on some F.25 builds. It does not prevent the other controls from working. A rejected setting or permission error is recorded under **Tools → Command log**. Monitor-only use needs no change to Realme permission safeguards.
-6. Start with **Profiles → Battery** if you want a shorter timeout and no system animation. The review screen lists the actual changes. Turn on Android Battery Saver separately through the settings shortcut if desired.
+6. Start with **Tools → System profiles → Battery** if you want a shorter timeout and no system animation. The review screen lists the actual changes. Turn on Android Battery Saver separately through the settings shortcut if desired.
 7. Use **Tools → Restore original defaults** before clearing data or uninstalling. Copy the recovery commands to a safe place first if you need a fallback.
 
 ### Compatibility
 
-The privileged controls require Android 12 API 31, a Realme manufacturer string, an RMX2170 or RMX2170L1 model, a user build with release keys, the owner account, explicit firmware confirmation and Shizuku running as UID 2000. The tool shows whether the reported build matches F.25 or Q.202212131525. Confirmation resets on firmware fingerprint changes. This device check does not authenticate firmware cryptographically. A nonmatching Android phone may run the read-only screens. Android 12 or newer is required to install.
+The privileged controls require Android 12 API 31, a Realme manufacturer string, an RMX2170 or RMX2170L1 model, a user build with release keys, the owner account, explicit firmware confirmation and Shizuku running as UID 2000. The tool shows whether the reported build matches F.25 or Q.202212131525. Confirmation resets on firmware fingerprint changes. This device check does not authenticate firmware cryptographically. A nonmatching Android phone may run the read-only screens. Android 8 or newer is required to install. Coverage on older systems is still experimental.
 
 ## Compare battery results
 
@@ -66,14 +74,14 @@ Astra keeps `backup_snapshot.json` in private app storage. The first read of a m
 
 Fixed mode recovery requests off. Game Mode recovery requests Standard. Optional ART recovery requests speed-profile. There is no portable snapshot of those original states. Display and overlay recovery re-read stored values. Manual recovery copies include all pending items, including ART. Commands for Termux expect your authorized Shizuku rish shell. Review commands before running them. Outside edits bypass Astra's log and leave its backup intact. Do not clear data or uninstall until changes are restored.
 
-The permission check in Gradle rejects both network permissions in merged manifests. There are no runtime HTTP clients, telemetry, ads, account, location or storage permissions. The APK uses the Shizuku permission and an app-private AndroidX signature permission. Results remain on the device. The command log is bounded to the newest 200 entries or about 175,000 characters, with a 32 KiB limit for each captured stream. Battery history retains 40 completed tests. Copying information sends it to your phone's clipboard, where you decide how to share it. No private signing key is supplied.
+The permission check in Gradle rejects both network permissions in merged manifests. There are no runtime HTTP clients, telemetry, ads, account, location or storage permissions. The APK declares optional Usage Access, the Shizuku permission and an app-private AndroidX signature permission. Results remain on the device. The command log is bounded to the newest 200 entries or about 175,000 characters, with a 32 KiB limit for each captured stream. Battery history retains 40 completed tests. Copying information sends it to your phone's clipboard, where you decide how to share it. No private signing key is supplied.
 
 ## Rebuild
 
 Use JDK 17, Android SDK Platform 35 and Android SDK Build Tools 34.0.0 or the matching version chosen by AGP 8.7.3. The project includes the Gradle 8.9 wrapper and its distribution checksum. Set ANDROID_HOME or configure local.properties as usual. Dependencies must be available to the build machine on the first sync. The installed app works offline.
 
 ```sh
-./gradlew testDebugUnitTest lintDebug assembleDebug
+./gradlew :core:test :app:testDebugUnitTest lintDebug assembleDebug
 ./gradlew assembleRelease
 ```
 

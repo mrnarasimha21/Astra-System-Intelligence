@@ -5,7 +5,5 @@
         <item name="android:windowBackground">@color/ink</item>
         <item name="android:statusBarColor">@color/ink</item>
         <item name="android:navigationBarColor">@color/ink</item>
-        <item name="android:windowSplashScreenBackground">@color/ink</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_astra</item>
     </style>
 </resources>

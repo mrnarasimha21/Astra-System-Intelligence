@@ -1,7 +1,9 @@
 # Roadmap
 - [x] Initialize private repository and project charter.
-- [ ] Recover and audit existing Astra 1.0.1 source; preserve package ID and signing continuity.
-- [ ] 2.0: modular core, permissions, capability registry, device profiles, migration.
+- [x] Import and audit 1.0.1 with the existing application ID and signer.
+- [x] Add CI, a device profile and an Android-independent core.
+- [x] Ship initial diagnostic screens for frame pacing, permissions and usage events.
+- [ ] 2.0 — Expand the compatibility matrix and verify permissions and migrations on physical devices.
 - [ ] 2.1: hardware, battery, performance and process diagnostics.
 - [ ] 2.2: privacy, security, network.
 - [ ] 2.3: storage cleaner and app management.

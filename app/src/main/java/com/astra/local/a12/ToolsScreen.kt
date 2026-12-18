@@ -32,6 +32,11 @@ import androidx.compose.foundation.text.selection.SelectionContainer
     var page by rememberSaveable { mutableStateOf("main") }
     BackHandler(page!="main") { page="main" }
     when(page) {
+        "capabilities" -> Page {
+            TextButton(onClick={page="main"}) { Text("‹  Tools") }
+            Heading("Capabilities")
+            DeviceDetails(d)
+        }
         "sensors" -> Page {
             TextButton(onClick={page="main"}) { Glyph(R.drawable.ic_back); Spacer(Modifier.width(8.dp)); Text("Tools") }
             Heading("Sensor diagnostics")
@@ -50,10 +55,17 @@ import androidx.compose.foundation.text.selection.SelectionContainer
             var confirm by remember { mutableStateOf(false) }
             Heading("Tools")
             UnitCard {
+                if(DeviceGate.canConnect) {
+                    Entry(R.drawable.ic_sliders,"System profiles","Battery, Balanced, Responsive and Custom") { d.nav(Tab.PROFILES) }
+                    HorizontalDivider(color=Line)
+                }
+                Entry(R.drawable.ic_phone,"Device capabilities","Check your Android version and available features",Sky) { page="capabilities" }
+            }
+            UnitCard {
                 TitleIcon(R.drawable.ic_link,"Shizuku access")
                 Metric("Connection",status,if(status=="Connected") Mint else Amber)
                 if(!DeviceGate.canConnect) {
-                    Note("Monitoring and battery tests are available. Changes require a Realme 7 Pro running stock Android 12 under the phone owner.")
+                    Note(DeviceGate.profile.reason)
                 } else {
                     if(!confirmed) {
                         Note("Check About device for stock Realme UI 3.0. Your confirmation is saved for this firmware only.")
@@ -82,7 +94,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
                 HorizontalDivider(color=Line)
                 Entry(R.drawable.ic_log,"Command log","${vm.events.live().size} local entries",Sky) {page="log"}
             }
-            UnitCard {
+            if(DeviceGate.canConnect) UnitCard {
                 TitleIcon(R.drawable.ic_shield,"Optional Realme apps")
                 if(extras.isEmpty()) Note("Neither Realme Store nor Realme Community is available to manage on this device.")
                 else {
@@ -111,7 +123,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
                 }
                 Entry(R.drawable.ic_phone,"About phone") {d.open(Settings.ACTION_DEVICE_INFO_SETTINGS)}
                 HorizontalDivider(color=Line)
-                Note("Astra System Intelligence · v1.0.1\nAll tests, backups and logs stay on this device. Copying moves the selected data to your clipboard. Restore changes before clearing Astra’s data.")
+                Note("Astra System Intelligence · v2.0.0-alpha01\nAll tests, backups and logs stay on this device. Copying moves the selected data to your clipboard. Restore changes before clearing Astra’s data.")
             }
             if(confirm) Confirm("Confirm this firmware?","Verify that About device shows a Realme 7 Pro running stock Realme UI 3.0. Shizuku access allows only the controls in this app. No settings change on confirmation.","Confirm",true,{confirm=false}) {vm.confirm()}
             if(disable.isNotEmpty()) {

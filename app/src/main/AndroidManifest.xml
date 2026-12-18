@@ -1,4 +1,6 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:tools="http://schemas.android.com/tools" xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Usage Access is granted manually in Settings. ActivityAudit checks AppOps before reading. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN"/>
@@ -17,6 +19,7 @@
         android:icon="@mipmap/ic_astra"
         android:roundIcon="@mipmap/ic_astra"
         android:allowBackup="false"
+        android:fullBackupContent="false"
         android:dataExtractionRules="@xml/backup_rules"
         android:usesCleartextTraffic="false"
         android:supportsRtl="true"

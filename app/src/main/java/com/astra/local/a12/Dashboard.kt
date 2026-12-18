@@ -140,7 +140,8 @@ import kotlin.math.*
                 else -> "Compare overnight drain or charging speed"
             },Lime) { d.nav(Tab.BATTERY) }
         HorizontalDivider(color=Line)
-        Entry(R.drawable.ic_sliders,"System profiles",
+        if(!DeviceGate.canConnect) Entry(R.drawable.ic_pulse,"Performance","Frame timing, memory and CPU diagnostics") { d.nav(Tab.PERFORMANCE) }
+        else Entry(R.drawable.ic_sliders,"System profiles",
             if(last.isBlank()) "Battery, Balanced, Responsive or Custom" else "Last applied · $last") { d.nav(Tab.PROFILES) }
         if(saved.isNotEmpty()) {
             HorizontalDivider(color=Line)
@@ -153,6 +154,10 @@ import kotlin.math.*
         Metric("Headroom · 10 s",h?.headroom?.let { num(it,2) } ?: "N/A on this ROM")
         Note("Near 1.0 indicates the severe throttling threshold. Battery temperature comes from a separate sensor.")
         HorizontalDivider(color=Line)
+        if(!DeviceGate.canConnect) {
+            Entry(R.drawable.ic_cpu,"Device and performance","View hardware and run a local frame test",Sky) { d.nav(Tab.PERFORMANCE) }
+            return@UnitCard
+        }
         Metric("GPU clock",probe?.sensors?.gpuText ?: "Unchecked")
         Note(probe?.sensors?.note ?: "Connect Shizuku in Tools to check GPU sensors.")
         if(probe!=null) Action("Refresh sensor snapshot",d.ready()) { d.vm.refreshSensors() }

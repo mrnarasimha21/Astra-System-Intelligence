@@ -2,13 +2,14 @@ plugins { alias(libs.plugins.android.application); alias(libs.plugins.kotlin.and
 android {
     namespace = "com.astra.local.a12"
     compileSdk = 35
-    defaultConfig { applicationId = "com.astra.local.a12"; minSdk = 31; targetSdk = 34; versionCode = 2; versionName = "1.0.1" }
+    defaultConfig { applicationId = "com.astra.local.a12"; minSdk = 26; targetSdk = 34; versionCode = 3; versionName = "2.0.0-alpha01" }
     buildFeatures { compose = true; aidl = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildTypes { release { isMinifyEnabled = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") } }
 }
 dependencies {
+    implementation(project(":core"))
     implementation(platform(libs.compose.bom)); implementation(libs.compose.ui); implementation(libs.compose.foundation); implementation(libs.compose.material3)
     implementation(libs.activity.compose); implementation(libs.lifecycle.viewmodel); implementation(libs.lifecycle.runtime.compose)
     implementation(libs.shizuku.api); implementation(libs.shizuku.provider); implementation(libs.coroutines.android)

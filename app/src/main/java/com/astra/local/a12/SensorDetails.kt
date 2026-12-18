@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
         Metric("Charge counter",sample?.counterUah?.let { "$it µAh" } ?: "Not reported")
         if(sample!=null) {
             Metric("Sample window","${sample.windowSeconds} s")
+            Metric("Charge change",sample.deltaUah?.let { "${it.signed()} µAh" } ?: "Waiting")
             Metric(sample.kind.label,sample.display(),if(sample.ua==null) Amber else Mint)
             Note(sample.detail)
         }
