@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
         TitleIcon(R.drawable.ic_pulse,"Shizuku snapshot",Sky)
         if (report!=null) {
             Metric("GPU clock",report.gpuText,if(report.best==null) Amber else Mint)
+            Metric("KGSL busy sample",report.busyState)
             Note(report.note)
             if(report.best==null) Action("Open graphics diagnostics") { d.nav(Tab.PERFORMANCE) }
             HorizontalDivider(color=Line)

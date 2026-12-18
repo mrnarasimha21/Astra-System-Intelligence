@@ -126,7 +126,26 @@ class PerfCommands(
             rows += row
             if (row.status == ReadStatus.OFFLINE || r.output.contains("SecurityException",true)) break
         }
-        return SensorReport(rows)
+        var load:Double?=null
+        var busyState="Unchecked"
+        if(rows.none { it.status==ReadStatus.OFFLINE } && rows.size==CommandPolicy.gpuReads.size+CommandPolicy.currentReads.size) {
+            if(rows.none { it.gpu && it.status==ReadStatus.VALUE }) {
+                val table=call(CommandPolicy.clockTable)
+                val hz=com.astra.core.activeClock(table.stdout)
+                val parsed=SensorResult.parse(CommandPolicy.gpuRead,table.copy(stdout=if(table.ok) hz?.toString().orEmpty() else table.stdout))
+                rows+=parsed.copy(path=CommandPolicy.clockTable[1])
+                if(parsed.status==ReadStatus.OFFLINE || table.output.contains("SecurityException",true)) return SensorReport(rows)
+            }
+            val busy=call(CommandPolicy.gpuBusy)
+            load=if(busy.ok) com.astra.core.busyPercent(busy.stdout) else null
+            busyState=when {
+                load!=null -> "${num(load)}%"
+                busy.output.contains("denied",true) -> "Restricted"
+                busy.ok -> "No valid interval"
+                else -> "Unavailable"
+            }
+        }
+        return SensorReport(rows,busy=load,busyState=busyState)
     }
     suspend fun cpu(): CpuSample {
         val r = call(CommandPolicy.cpuRead)

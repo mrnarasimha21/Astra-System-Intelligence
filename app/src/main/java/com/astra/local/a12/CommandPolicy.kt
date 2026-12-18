@@ -38,6 +38,8 @@ object CommandPolicy {
         listOf("cat","/sys/class/power_supply/battery/current_now"),
         listOf("cat","/sys/class/power_supply/bms/current_now")
     )
+    val clockTable=listOf("cat","/sys/class/kgsl/kgsl-3d0/devfreq/trans_stat")
+    val gpuBusy=listOf("cat","/sys/class/kgsl/kgsl-3d0/gpubusy")
     val cpuRead = listOf("dumpsys","cpuinfo")
     val historyReads=listOf("CAMERA","RECORD_AUDIO").map { listOf("dumpsys","appops","--op",it,"--include-discrete","25") }
     val auditOps = listOf("CAMERA","RECORD_AUDIO","FINE_LOCATION","COARSE_LOCATION")
@@ -46,7 +48,7 @@ object CommandPolicy {
     fun allowed(a: List<String>): Boolean = when {
         a.size==7 && a==auditArgs(a[5],a[6]) && auditTarget(a[5]) && a[6] in auditOps -> true
         a in historyReads -> true
-        a in gpuReads || a in currentReads || a == cpuRead || a == listOf("am","kill-all") -> true
+        a==clockTable || a==gpuBusy || a in gpuReads || a in currentReads || a == cpuRead || a == listOf("am","kill-all") -> true
         a.size == 3 && a.take(2) == listOf("am","force-stop") -> forcePkg(a[2])
         a.size == 4 && a.take(3) == listOf("cmd","power","set-fixed-performance-mode-enabled") -> a[3] in setOf("true","false")
         a.size == 5 && a.take(3) == listOf("cmd","game","mode") -> a[3] in setOf("performance","standard","battery") && pkg(a[4])

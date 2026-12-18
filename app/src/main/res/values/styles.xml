@@ -1,5 +1,5 @@
 <resources>
-    <color name="ink">#0A1116</color>
+    <color name="ink">#0A0C14</color>
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowBackground">@color/ink</item>

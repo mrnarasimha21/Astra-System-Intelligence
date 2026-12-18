@@ -85,7 +85,7 @@ class SensorTest {
                 else -> denied
             }
         },ledger).readSensors()
-        assertEquals(CommandPolicy.gpuReads+CommandPolicy.currentReads,calls)
+        assertEquals(CommandPolicy.gpuReads+CommandPolicy.currentReads+listOf(CommandPolicy.gpuBusy),calls)
         assertEquals("430.0 MHz",r.gpuText)
         assertEquals(-330000L,r.results[3].number)
         assertEquals(ReadStatus.DENIED,r.results.first().status)
@@ -123,5 +123,29 @@ class SensorTest {
         assertTrue(v.detail.contains("+128"))
         assertEquals(-1000,v.deltaUah)
         assertTrue(sensorReport(v,"Unplugged","Not charging",null).contains("Counter change (µAh) = -1000"))
+    }
+
+    @Test fun readFallbackClockAndBusyCounter() = runBlocking {
+        val r=PerfCommands({ a -> when(a) {
+            CommandPolicy.clockTable -> ok("* 365000000: 42 2")
+            CommandPolicy.gpuBusy -> ok("120 400")
+            else -> denied
+        } },ledger).readSensors()
+        assertEquals("365.0 MHz",r.gpuText)
+        assertEquals("30.0%",r.busyState)
+    }
+    @Test fun blockedDeveloperCountersStayUnknown() = runBlocking {
+        val r=PerfCommands({ denied },ledger).readSensors()
+        assertNull(r.busy)
+        assertNull(r.best)
+        assertEquals("Restricted",r.busyState)
+        assertEquals("Access denied",r.gpuText)
+    }
+    @Test fun countersNeverAllowArbitraryPaths() {
+        listOf(CommandPolicy.gpuBusy,CommandPolicy.clockTable).forEach {
+            assertTrue(CommandPolicy.allowed(it))
+            assertFalse(CommandPolicy.allowed(it+"-n"))
+            assertFalse(CommandPolicy.allowed(listOf("cat",it[1]+"/../other")))
+        }
     }
 }

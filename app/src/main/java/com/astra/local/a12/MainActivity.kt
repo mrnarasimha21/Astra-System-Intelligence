@@ -74,7 +74,7 @@ class MainActivity: ComponentActivity() {
 
 enum class Tab(val title:String,val icon:Int) {
     HOME("Home",R.drawable.ic_overview), BATTERY("Battery",R.drawable.ic_cell),
-    PERFORMANCE("Perf",R.drawable.ic_pulse), PROFILES("Profiles",R.drawable.ic_sliders), APPS("Apps",R.drawable.ic_apps), TOOLS("Tools",R.drawable.ic_tool)
+    PERFORMANCE("Perf",R.drawable.ic_pulse), STORAGE("Storage",R.drawable.ic_storage), PROFILES("Profiles",R.drawable.ic_sliders), APPS("Apps",R.drawable.ic_apps), TOOLS("Tools",R.drawable.ic_tool)
 }
 
 @Composable fun <T> StateFlow<T>.live() = collectAsStateWithLifecycle().value
@@ -99,17 +99,17 @@ class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Uni
     Scaffold(containerColor = Ink,
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
-            Column(Modifier.fillMaxWidth().background(Color(0xff101a21))) {
+            Column(Modifier.fillMaxWidth().background(Color(0xff101420))) {
                 HorizontalDivider(color=Line)
                 Row(Modifier.fillMaxWidth().padding(vertical=6.dp), verticalAlignment=Alignment.CenterVertically) {
-                    Tab.entries.filterNot { it==Tab.PROFILES }.forEach { t ->
-                        val selected=tab==t || (tab==Tab.PROFILES && t==Tab.TOOLS)
-                        val color=if(selected) Mint else Muted
+                    Tab.entries.filterNot { it==Tab.PROFILES || it==Tab.BATTERY }.forEach { t ->
+                        val selected=tab==t || (tab==Tab.PROFILES && t==Tab.TOOLS) || (tab==Tab.BATTERY && t==Tab.HOME)
+                        val color=if(selected) White else Muted
                         Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
                             .clickable { tab=t }.padding(vertical=6.dp), horizontalAlignment=Alignment.CenterHorizontally) {
-                            Box(Modifier.size(46.dp,29.dp).clip(CircleShape)
-                                .background(if(selected) Mint.copy(.12f) else Color.Transparent), contentAlignment=Alignment.Center) {
-                                Glyph(t.icon,color,21)
+                            Box(Modifier.size(50.dp,31.dp).clip(CircleShape)
+                                .background(if(selected) Mint else Color.Transparent), contentAlignment=Alignment.Center) {
+                                Glyph(t.icon,if(selected) Ink else color,20)
                             }
                             Text(t.title,fontSize=11.sp,lineHeight=16.sp,color=color,fontWeight=FontWeight.Medium)
                         }
@@ -125,12 +125,15 @@ class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Uni
                 Spacer(Modifier.width(7.dp))
                 Text("Astra",fontSize=24.sp,letterSpacing=(-.9).sp,fontWeight=FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
+                IconButton(onClick={tab=Tab.BATTERY},modifier=Modifier.size(45.dp)) {
+                    Icon(painterResource(R.drawable.ic_cell),"Battery",Modifier.size(22.dp),tint=if(tab==Tab.BATTERY) Mint else Sky)
+                }
                 val label = when {
                     status=="Connected" && vm.confirmed.live() -> "Shizuku"
                     status=="Connecting" -> "Connecting"
                     else -> "Monitor only"
                 }
-                Row(Modifier.clip(CircleShape).clickable { tab=Tab.TOOLS }.background(Panel2)
+                Row(Modifier.clip(CircleShape).clickable { tab=Tab.TOOLS }.background(Panel).border(1.dp,Line,CircleShape)
                     .padding(horizontal=12.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically,
                     horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                     Box(Modifier.size(7.dp).background(if(label=="Shizuku") Mint else Amber,CircleShape))
@@ -146,6 +149,7 @@ class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Uni
                     when(tab) {
                         Tab.HOME -> Home(desk)
                         Tab.BATTERY -> BatteryScreen(desk)
+                        Tab.STORAGE -> CleanerScreen(desk)
                         Tab.PERFORMANCE -> PerformanceScreen(desk)
                         Tab.PROFILES -> ProfilesScreen(desk)
                         Tab.APPS -> AppsScreen(desk)

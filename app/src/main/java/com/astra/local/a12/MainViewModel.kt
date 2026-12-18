@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 class MainViewModel(app: Application): AndroidViewModel(app) {
     private val monitor = HardwareMonitor(app)
     val currentCpu=MutableStateFlow<Double?>(null)
+    val frames=MutableStateFlow<com.astra.core.FrameReport?>(null)
     val runs=MutableStateFlow<List<com.astra.core.FrameRun>>(emptyList())
     val renderer=MutableStateFlow<String?>(null)
     val graphics=MutableStateFlow<GraphicsInfo?>(null)

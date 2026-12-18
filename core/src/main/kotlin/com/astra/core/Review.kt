@@ -17,7 +17,7 @@ object LocalPath {
     fun child(parent:String,id:String) = allowed(parent) && allowed(id) && id.substringBeforeLast('/',"")==parent
 }
 
-data class ReviewFile(val id:String,val label:String,val size:Long,val modified:Long,val writable:Boolean) {
+data class ReviewFile(val id:String,val label:String,val size:Long,val modified:Long,val writable:Boolean,val directory:String="") {
     val canDelete get()=writable && modified>0 && size>=0
     val category get()=when {
         label.endsWith(".apk",true) || label.endsWith(".apks",true) || label.endsWith(".xapk",true) -> "Installers"

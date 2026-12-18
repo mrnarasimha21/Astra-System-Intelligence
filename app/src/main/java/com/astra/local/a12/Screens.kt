@@ -28,15 +28,15 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-val Ink=Color(0xFF0A1116)
-val Panel=Color(0xFF131F27)
-val Panel2=Color(0xFF1B2A34)
-val Line=Color(0xFF2A3942)
-val Mint=Color(0xFF88EAD1)
-val Lime=Color(0xFFB9EE83)
-val Sky=Color(0xFFA4C6FF)
-val Muted=Color(0xFFA5B7C0)
-val White=Color(0xFFF0F6F8)
+val Ink=Color(0xFF0A0C14)
+val Panel=Color(0xFF151925)
+val Panel2=Color(0xFF23293B)
+val Line=Color(0xFF32394D)
+val Mint=Color(0xFF80EFCE)
+val Lime=Color(0xFFC1F282)
+val Sky=Color(0xFFADBCFF)
+val Muted=Color(0xFFA8B3CA)
+val White=Color(0xFFF5F6FC)
 val Amber=Color(0xFFFFCF79)
 val Red=Color(0xFFFF9590)
 val Colors=darkColorScheme(primary=Mint,onPrimary=Ink,secondary=Sky,background=Ink,surface=Panel,
@@ -67,7 +67,7 @@ fun fmtRate(n:Double) = (if(n>0) "+" else "") + num(n,2) + " pp/h"
         verticalArrangement=Arrangement.spacedBy(14.dp),content=content)
 }
 @Composable fun Heading(text:String) {
-    Text(text,fontSize=27.sp,letterSpacing=(-.8).sp,lineHeight=34.sp,fontWeight=FontWeight.SemiBold)
+    Text(text,fontSize=29.sp,letterSpacing=(-1.1).sp,lineHeight=37.sp,fontWeight=FontWeight.Bold)
 }
 @Composable fun Section(text:String) {
     Text(text,fontSize=18.sp,fontWeight=FontWeight.SemiBold,lineHeight=23.sp,letterSpacing=(-.3).sp)
@@ -76,13 +76,13 @@ fun fmtRate(n:Double) = (if(n>0) "+" else "") + num(n,2) + " pp/h"
     Text(text,fontSize=13.sp,color=color,lineHeight=19.sp)
 }
 @Composable fun UnitCard(modifier:Modifier=Modifier, color:Color=Panel, content:@Composable ColumnScope.()->Unit) {
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(color).padding(17.dp),
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(23.dp)).border(1.dp,White.copy(.055f),RoundedCornerShape(23.dp)).background(Brush.linearGradient(listOf(color.copy(red=(color.red+.019f).coerceAtMost(1f)),color))).padding(17.dp),
         verticalArrangement=Arrangement.spacedBy(11.dp),content=content)
 }
 @Composable fun TitleIcon(icon:Int,title:String, tint:Color=Mint) {
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-        Glyph(icon,tint)
-        Section(title)
+        Box(Modifier.size(35.dp).background(tint.copy(.11f),RoundedCornerShape(12.dp)),contentAlignment=Alignment.Center) { Glyph(icon,tint,19) }
+        Text(title,Modifier.weight(1f,fill=false),fontWeight=FontWeight.SemiBold,fontSize=17.sp,lineHeight=22.sp)
     }
 }
 @Composable fun Metric(name:String,value:String,tint:Color=White) {
@@ -95,14 +95,14 @@ fun fmtRate(n:Double) = (if(n>0) "+" else "") + num(n,2) + " pp/h"
     Button(onClick=click,enabled=enabled,
         colors=ButtonDefaults.buttonColors(containerColor=if(solid) Mint else Panel2,contentColor=if(solid) Ink else Mint),
         modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),
-        contentPadding=PaddingValues(horizontal=13.dp,vertical=10.dp),shape=RoundedCornerShape(14.dp)) {
+        contentPadding=PaddingValues(horizontal=13.dp,vertical=10.dp),shape=RoundedCornerShape(17.dp)) {
         Text(text, fontSize=14.sp,fontWeight=FontWeight.SemiBold)
     }
 }
 @Composable fun Entry(icon:Int,text:String,sub:String="",color:Color=Mint,click:()->Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick=click)
         .padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(38.dp).background(color.copy(.11f),RoundedCornerShape(12.dp)),contentAlignment=Alignment.Center) {
+        Box(Modifier.size(43.dp).background(color.copy(.12f),RoundedCornerShape(15.dp)),contentAlignment=Alignment.Center) {
             Glyph(icon,color,20)
         }
         Column(Modifier.weight(1f)) {
@@ -136,6 +136,21 @@ fun fmtRate(n:Double) = (if(n>0) "+" else "") + num(n,2) + " pp/h"
     if(!d.vm.confirmed.live() || d.vm.status.live()!="Connected") {
         UnitCard {
             Entry(R.drawable.ic_link,"Check device access","Shizuku is needed to change system settings.",Amber) { d.nav(Tab.TOOLS) }
+        }
+    }
+}
+
+@Composable fun Eyebrow(text:String,tint:Color=Muted) {
+    Text(text.uppercase(Locale.ROOT),color=tint,fontSize=11.sp,lineHeight=15.sp,letterSpacing=1.25.sp,fontWeight=FontWeight.Bold)
+}
+@Composable fun Meter(fraction:Float,tint:Color) {
+    Canvas(Modifier.fillMaxWidth().height(9.dp)) {
+        val n=38
+        val step=size.width/n
+        for(i in 0 until n) {
+            val x=step*(i+.5f)
+            drawLine(if((i+.5f)/n<=fraction) tint else White.copy(.12f),
+                androidx.compose.ui.geometry.Offset(x,1.dp.toPx()),androidx.compose.ui.geometry.Offset(x,size.height-1.dp.toPx()),step*.63f,StrokeCap.Round)
         }
     }
 }

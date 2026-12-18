@@ -23,7 +23,7 @@ class ShizukuBridge(private val context: Context) {
     private var bound = false
     private var failed = false
     private val args = Shizuku.UserServiceArgs(ComponentName(context, ShellUserService::class.java))
-        .tag("astra-local-a12-v2").processNameSuffix("astra_shell").daemon(false).version(4)
+        .tag("astra-local-a12-v2").processNameSuffix("astra_shell").daemon(false).version(5)
     private val connection = object: ServiceConnection {
         override fun onServiceConnected(name: ComponentName, service: IBinder) {
             if (closed || !bound || !service.isBinderAlive) return

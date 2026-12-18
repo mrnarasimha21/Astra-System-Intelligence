@@ -37,7 +37,7 @@ class StorageReview(private val resolver:ContentResolver) {
         val flags=c.getInt(5)
         if(flags and D.FLAG_VIRTUAL_DOCUMENT!=0) return null
         return ReviewFile(uri.toString(),name,if(c.isNull(3)) -1 else c.getLong(3),
-            c.getLong(4),flags and D.FLAG_SUPPORTS_DELETE!=0)
+            c.getLong(4),flags and D.FLAG_SUPPORTS_DELETE!=0,Docs.getDocumentId(uri).substringBeforeLast('/',"").substringAfter(':')+"/")
     }
     private fun read(uri:Uri):ReviewFile? {
         if(!allowed(uri)) return null
@@ -83,11 +83,14 @@ class StorageReview(private val resolver:ContentResolver) {
         }
         return FolderReport(files.sortedByDescending { it.size },skipped,false)
     }
-    suspend fun compare(files:List<ReviewFile>):DuplicateScan {
+    suspend fun compare(files:List<ReviewFile>,media:Boolean=false,progress:(Int)->Unit={}):DuplicateScan {
         val ctx=currentCoroutineContext()
-        return duplicates(files,512L*1024*1024,{ ctx.ensureActive() }) { id ->
+        var n=0
+        return duplicates(files,2048L*1024*1024,{ ctx.ensureActive() }) { id ->
             val uri=Uri.parse(id)
-            require(allowed(uri))
+            if(media) require(uri.scheme=="content" && uri.authority=="media") else require(allowed(uri))
+            n++
+            if(n%10==0 || n==1) progress(n)
             resolver.openInputStream(uri)
         }
     }

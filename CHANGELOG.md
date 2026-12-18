@@ -1,5 +1,12 @@
 # Changes
 
+## 2.0.0-alpha03
+
+- Reworked the dashboard, navigation and color system. Battery details open from the dashboard and top bar.
+- Added a dedicated Storage tab with optional MediaStore scanning, image previews, screenshot detection, large file review, automatic duplicate matching and Android trash confirmation.
+- Added an eight-second frame chart with Android GPU timings, explicit fallback labels, shader timer queries on supported drivers and two more read-only KGSL checks.
+- Preserved the offline manifest checks, camera and microphone history and the Realme-only Shizuku gate.
+
 ## 2.0.0-alpha02
 
 - Added a 24-hour microphone and camera timeline with separate access and rejection records, plus an Android privacy shortcut and per-app Shizuku checks.

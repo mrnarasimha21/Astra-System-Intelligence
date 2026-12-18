@@ -1,26 +1,18 @@
-# Astra 2.0.0-alpha02 verification
+# Astra 2.0.0-alpha03 checks
 
-Application ID `com.astra.local.a12`, version code 4. See the [previous checks](docs/validation-2.0.0-alpha01.md).
+Application ID `com.astra.local.a12`, version code 5. See the [Alpha 2 record](docs/validation-2.0.0-alpha02.md).
 
-## Local verification
-
-JDK 17, Gradle 8.9, SDK 35, target 34, minimum 26.
+Use JDK 17, Gradle 8.9 and Android SDK 35. Target 34, minimum 26.
 
 ```sh
-./gradlew --offline --max-workers=2 test :app:lintDebug :app:assembleDebug :app:assembleRelease
+./gradlew test :app:lintDebug :app:assembleDebug :app:assembleRelease
 ```
 
-- Debug and minified release builds passed. All 57 distinct tests passed. The 36 app tests ran against both variants, and the core module ran 21 tests.
-- Lint reported zero errors and two warnings. The target remains 34. Android filters package visibility and the audit identifies its scope as visible apps only.
-- The signed package passed v2/v3 signature and archive verification. Its signing certificate matches Alpha 1. It requests no network, microphone, camera or broad storage permissions.
-- The tests cover Android 12 timestamp formats, user and date boundaries, permission conflicts, restricted GPU reads, charge-counter fallback, allowed commands, file scope, metadata changes, duplicate groups and comparison budgets.
+During development, all 39 app tests passed against both variants, plus 29 tests in the core module. New cases cover valid and missing frame counters, busy interval bounds, active clock row parsing, clock permissions, screenshot names, byte thresholds and duplicate accounting. The merged manifest checks enforce offline operation.
 
-Signed release SHA-256
+## Additional release checks
 
-```text
-387752f57b79e44e0b951db3671ecb1f601258bb3a8931bfc5f3e50f522ebcfe
-```
-
-## Device test limits
-
-An Android 12 software emulator exposed the AppOps dump arguments and record layout. The emulator's Android services restarted during testing. Hardware sensor access, Realme's event retention, Shizuku results and document-provider deletion behavior require physical testing. Use disposable files for the [device checklist](DEVICE_COMPATIBILITY.md).
+- Verify the release with Android Build Tools and compare the certificate with Alpha 2. Keep the signing key outside the repository. Debug artifacts use a separate key.
+- Check the permission prompt, limited or denied access, preview thumbnails, content matching and cancellation on disposable media. Ensure no item starts selected. Android trash and document deletion have different recovery behavior.
+- On stock RMX2170 / F.25, compare the eight-second chart and offscreen test with and without Shizuku. Inspect the source label. System clocks, driver intervals and GL timers are all optional.
+- See the [device checklist](DEVICE_COMPATIBILITY.md). Unit tests and CI alone cannot verify a particular Adreno driver, device policy or provider.

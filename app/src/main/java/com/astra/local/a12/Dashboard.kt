@@ -30,52 +30,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import kotlin.math.*
 
-@Composable private fun BatteryGauge(h:HardwareState?) {
-    val percent = h?.percent
-    val tone = if((percent ?: 100) <= 15 && h?.powerSource=="Unplugged") Amber else Mint
-    Box(Modifier.fillMaxWidth().height(176.dp),contentAlignment=Alignment.Center) {
-        Canvas(Modifier.size(180.dp)) {
-            val radius = size.minDimension/2 - 9.dp.toPx()
-            val origin = Offset(size.width/2, size.height/2+5.dp.toPx())
-            val rect = Offset(origin.x-radius,origin.y-radius)
-            val area = Size(radius*2,radius*2)
-            val start=140f
-            val sweep=260f
-            val thickness=11.dp.toPx()
-            drawArc(Color(0xFF31444B),start,sweep,false,rect,area,style=Stroke(thickness,cap=StrokeCap.Round))
-            val end=sweep*(percent ?: 0)/100f
-            if(end>0) {
-                drawArc(Brush.horizontalGradient(listOf(tone,if(tone==Mint) Lime else Red)),start,end,false,rect,area,
-                    style=Stroke(thickness,cap=StrokeCap.Round))
-            }
-            for(i in 0..40) {
-                rotate(start+sweep*i/40f,origin) {
-                    val r=radius-13.dp.toPx()
-                    val length=if(i%5==0) 5.dp.toPx() else 2.dp.toPx()
-                    drawLine(if(i*2.5f<=(percent ?: -1)) tone.copy(.7f) else Muted.copy(.33f),
-                        Offset(origin.x+r,origin.y),Offset(origin.x+r-length,origin.y),1.dp.toPx(),StrokeCap.Round)
-                }
-            }
-        }
-        Column(Modifier.padding(top=15.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-            Text("BATTERY",fontSize=10.sp,letterSpacing=1.9.sp,fontWeight=FontWeight.SemiBold,color=Muted)
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Text(percent?.toString() ?: "—",fontSize=47.sp,letterSpacing=(-2).sp,lineHeight=51.sp,fontWeight=FontWeight.SemiBold)
-                if(percent!=null) Text("%",fontSize=20.sp,color=tone,fontWeight=FontWeight.Medium,modifier=Modifier.padding(start=3.dp))
-            }
-            Text(h?.charging ?: "Reading…", color=tone,fontSize=12.sp,fontWeight=FontWeight.Medium)
-        }
-    }
-}
-
-@Composable private fun Stat(icon:Int,label:String,value:String,tint:Color=Mint,color:Color=White) {
-    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)) {
-        Glyph(icon,tint,17)
-        Text(value,color=color,fontSize=15.sp,lineHeight=20.sp,fontWeight=FontWeight.SemiBold)
-        Text(label,fontSize=11.sp,color=Muted,lineHeight=15.sp)
-    }
-}
-
 @Composable fun Home(d:Desk) = Page {
     val h=d.vm.hardware.live()
     val tests=d.vm.history.live()
@@ -90,27 +44,7 @@ import kotlin.math.*
         (h.percent ?: 100)<20 && h.powerSource=="Unplugged" -> "Battery is low"
         else -> "Device overview"
     }
-    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-        Text(profile,Modifier.weight(1f),fontWeight=FontWeight.SemiBold,fontSize=21.sp,lineHeight=27.sp,letterSpacing=(-.45).sp)
-        Text(if(DeviceGate.compatible) "Realme 7 Pro" else "Android ${Build.VERSION.RELEASE}",color=Muted,fontSize=12.sp)
-    }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
-        .background(Brush.linearGradient(listOf(Color(0xff18363A),Color(0xff15272F),Color(0xff13202A))))
-        .padding(horizontal=14.dp,vertical=12.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-        BatteryGauge(h)
-        Row(Modifier.fillMaxWidth().padding(bottom=5.dp),horizontalArrangement=Arrangement.SpaceEvenly,
-            verticalAlignment=Alignment.CenterVertically) {
-            Stat(R.drawable.ic_temp,"Battery temp",temperature(h?.temp),Amber,tempColor(h))
-            VerticalDivider(Modifier.height(33.dp),color=White.copy(.12f))
-            Stat(R.drawable.ic_bolt,"Voltage",h?.mv?.let { "$it mV" } ?: "—",Lime)
-            VerticalDivider(Modifier.height(33.dp),color=White.copy(.12f))
-            Stat(R.drawable.ic_cell,h?.current?.kind?.label ?: "Net current",
-                h?.current?.display() ?: "—", Sky,
-                if (h?.current?.kind == CurrentKind.NONE) Amber else White)
-        }
-    }
-    if(h!=null && h.current.kind!=CurrentKind.NOW)
-        Entry(R.drawable.ic_cell,"Battery current",h.current.detail,if(h.current.ua==null) Amber else Sky) { d.nav(Tab.BATTERY) }
+    Overview(d,h,profile)
     if(h?.hot==true) UnitCard(color=Color(0xFF362D25)) {
         TitleIcon(R.drawable.ic_temp,"Reduce load",Amber)
         Note("Thermal status is ${h.thermalName.lowercase()}. Pause heavy tasks and let the phone cool. Fixed mode can increase heat.",Amber)
@@ -119,17 +53,7 @@ import kotlin.math.*
     if ("fixed:power" in saved && h?.hot!=true) {
         UnitCard { Entry(R.drawable.ic_bolt,"Fixed mode request pending","Tap to review and switch it off.",Amber) { d.nav(Tab.PROFILES) } }
     }
-    UnitCard {
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            TitleIcon(R.drawable.ic_ram,"Available memory",Sky)
-            Spacer(Modifier.weight(1f))
-            Text(if(h!=null && h.total>0) "${num(100.0*h.available/h.total,0)}%" else "—",color=Sky,fontWeight=FontWeight.SemiBold)
-        }
-        LinearProgressIndicator(progress={ if(h!=null && h.total>0) (h.available.toFloat()/h.total).coerceIn(0f,1f) else 0f },
-            Modifier.fillMaxWidth().height(7.dp).clip(CircleShape),color=Sky,trackColor=Line)
-        Note(if(h!=null && h.total>0) "${num(h.available/1073741824.0,2)} GiB available of ${num(h.total/1073741824.0,2)} GiB" else "Waiting for system memory")
-        if (h?.lowMemory==true) Note("Android reports low memory.",Amber)
-    }
+    if(h?.lowMemory==true) Note("Android reports low memory.",Amber)
     UnitCard {
         val current=tests.running
         val recent=tests.past.firstOrNull()
@@ -158,8 +82,7 @@ import kotlin.math.*
             Entry(R.drawable.ic_cpu,"Device and performance","View hardware and run a local frame test",Sky) { d.nav(Tab.PERFORMANCE) }
             return@UnitCard
         }
-        Metric("GPU clock",probe?.sensors?.gpuText ?: "Unchecked")
-        Note(probe?.sensors?.note ?: "Connect Shizuku in Tools to check GPU sensors.")
+        Entry(R.drawable.ic_chart,"Graphics diagnostics","Frame timings and driver details",Sky) { d.nav(Tab.PERFORMANCE) }
         if(probe!=null) Action("Refresh sensor snapshot",d.ready()) { d.vm.refreshSensors() }
         Metric("CPU snapshot",cpu?.total?.let { "${num(it)}%" } ?: "No reading")
         Entry(R.drawable.ic_cpu,"View processes","Read a CPU snapshot with Shizuku",Sky) { d.nav(Tab.APPS) }

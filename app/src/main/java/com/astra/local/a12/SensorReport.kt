@@ -10,6 +10,7 @@ data class SensorResult(val path:String,val number:Long?,val status:ReadStatus) 
         CommandPolicy.gpuReads[0][1] -> "KGSL devfreq"
         CommandPolicy.gpuReads[1][1] -> "KGSL gpuclk"
         CommandPolicy.gpuReads[2][1] -> "Devfreq class"
+        CommandPolicy.clockTable[1] -> "Devfreq active row"
         CommandPolicy.currentReads[0][1] -> "Battery sensor"
         else -> "BMS sensor"
     }
@@ -41,7 +42,7 @@ data class SensorResult(val path:String,val number:Long?,val status:ReadStatus) 
     }
 }
 
-data class SensorReport(val results:List<SensorResult>,val at:Long = System.currentTimeMillis()) {
+data class SensorReport(val results:List<SensorResult>,val at:Long = System.currentTimeMillis(),val busy:Double?=null,val busyState:String="Unchecked") {
     private val clocks get() = results.filter { it.gpu }
     val best get() = clocks.firstOrNull { it.status==ReadStatus.VALUE }
     val gpuText get() = best?.text ?: when {
@@ -61,7 +62,7 @@ data class SensorReport(val results:List<SensorResult>,val at:Long = System.curr
 }
 
 fun sensorReport(current:CurrentReading?,source:String?,charging:String?,report:SensorReport?):String = buildString {
-    appendLine("Astra 2.0.0-alpha02 · sensor check")
+    appendLine("Astra 2.0.0-alpha03 · sensor check")
     appendLine("Power = ${source ?: "unknown"} · ${charging ?: "unknown"}")
     if(current!=null) {
         appendLine("Now (µA) = ${current.nowUa ?: "N/A"} · same for ${current.unchangedSeconds} s")
@@ -73,6 +74,7 @@ fun sensorReport(current:CurrentReading?,source:String?,charging:String?,report:
     }
     if(report==null) append("No Shizuku snapshot") else {
         appendLine("Shell snapshot · ${whenLocal(report.at)}")
+        appendLine("KGSL busy sample = ${report.busyState}")
         report.results.forEach { appendLine("${it.path} = ${it.text}") }
     }
 }
