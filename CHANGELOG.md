@@ -1,5 +1,12 @@
 # Changes
 
+## 2.0.0-alpha05
+
+- Added a five-second Perfetto GPU frequency probe and a bounded decoder for reported changes.
+- Added CPU interval sampling, thermal and RAM graphs, process-state filters and charged-window Android battery estimates.
+- Added optional gaming sessions with a persistent Stop action and local history. This introduces notification and foreground service permissions.
+- Preserved the package ID, recovery data, storage scanner and Realme-only shell controls.
+
 ## 2.0.0-alpha04
 
 - Added an optional Android 11+ shared scan for indexed files, including shared chat media. Media access and document pickers remain separate options.

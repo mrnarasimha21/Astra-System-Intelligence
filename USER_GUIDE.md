@@ -1,12 +1,29 @@
 # Astra System Intelligence
 
-**Astra 2.0 alpha 4** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
+**Astra 2.0 alpha 5** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
 
 ## Updating from Astra 1.0.x or an earlier signed 2.0 alpha
 
-Tap **Astra-2.0.0-alpha04.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
+Tap **Astra-2.0.0-alpha05.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
 
-## What’s new
+## Alpha 5
+
+### Record a gaming session
+
+Go to **Perf → Gaming sessions**. Optionally select a label such as BGMI Air. Tap **Start session**, allow notifications if asked, then open the selected app or switch to any game. Keep the visible notification enabled. Tap **Stop & save** in the notification or return to the recorder. Review the saved entry and toggle Heat, Battery, RAM or CPU. Clearing gaming history leaves battery tests and recovery files intact.
+
+Every 15 seconds the recorder samples device battery percentage, battery temperature, thermal severity, available RAM and the low and high CPU clocks among readable cores. It records the whole device, including activity before the game starts or while you switch apps. The label does not establish which app is active. There is no overlay, game injection, framebuffer capture or game FPS counter. Recording itself consumes some resources.
+
+The service stops after about two hours of awake operation or on request. It holds no wake lock. Android can delay samples or terminate the service. A saved checkpoint marked Interrupted may be up to a minute behind. Drain in percentage points per hour requires at least ten minutes of unplugged readings, no gap over 30 seconds and a nonincreasing endpoint level. No battery capacity estimate is inferred.
+
+### Live diagnostics
+
+- **Perf → Live CPU & thermal history** keeps up to five minutes of foreground thermal and RAM readings. Battery temperature and Android severity have separate graphs. To collect CPU utilization, authorize Shizuku in Tools and tap **Sample CPU for 1 minute**. The app compares CPU counter deltas about every three seconds, excluding idle and I/O wait. When the counters are restricted it tries Android top for the aggregate only. Sampling stops when you leave the screen. This is separate from the frequency panel.
+- **Perf → GPU frequency trace** runs a five-second Perfetto capture through authorized Shizuku. Only the power/gpu_frequency event is requested. A trace without events provides no clock measurement. Clock events are shown in order with their trace range and the last observed change. A trace cannot establish current MHz, GPU busy percentage or game FPS. See Tools → Command log if the command fails. A manual reproduction would require the fixed input configuration in GpuTrace.kt.
+- **Apps → Processes & battery → Processes** samples Android top twice and discards the initial window. The list contains at most 100 processes, sorted by CPU. One busy core counts as 100%. Android’s process state is read afterwards and matched by PID and name. Background includes cached tasks. Resident memory can count shared pages more than once. A missing row or an unclassified state is inconclusive.
+- **Battery estimates** displays up to 50 positive app UID estimates in mAh from the current charged window. Shared UIDs, visibility and manufacturer policy can limit attribution. These are Android’s estimates over the reporting window. The separate gaming recorder measures whole-device conditions. This view never resets system statistics.
+
+## Earlier features
 
 **Storage → Set up shared scan** opens All Files Access settings on Android 11+. This optional permission grants broad shared-storage read and write access. You can skip it and use the media or picker options. If enabled, return and tap **Scan shared storage**. This reads up to 50,000 indexed entries with a MIME type, largest first. Android can omit files. It includes indexed shared chat media, documents, PDFs, APKs and archives. Private app directories are excluded. You can revoke access from Android’s special app access settings.
 
@@ -71,7 +88,7 @@ The privileged controls require Android 12 API 31, a Realme manufacturer string,
 
 **Charging.** Connect the charger before starting and finish while connected. Compare similar charge ranges. The current label identifies the Android reading or the estimate selected. It cannot measure the power at the charger, prove SuperDart wattage or give a reliable battery health percentage. Contradictory current readings are flagged.
 
-The first and last battery readings are saved locally. Foreground readings refresh roughly every four seconds. The app stops polling when its screen is no longer visible. There is no wake lock or continuous background service. A pair of readings cannot reveal a brief charge, a mode change that was undone or screen use in between. The test label is user-selected. Short tests under ten minutes and inconsistent endpoints do not receive a rate. Android's thermal status and battery temperature are separate measurements. Headroom is sampled at intervals of at least twelve seconds when available.
+The first and last battery readings are saved locally. Foreground readings refresh roughly every four seconds. Dashboard polling stops when the screen is hidden. A separately started gaming session can continue with a notification. Neither feature uses a wake lock. A pair of readings cannot reveal a brief charge, a mode change that was undone or screen use in between. The test label is user-selected. Short tests under ten minutes and inconsistent endpoints do not receive a rate. Android's thermal status and battery temperature are separate measurements. Headroom is sampled at intervals of at least twelve seconds when available.
 
 ## What changes
 
@@ -98,7 +115,7 @@ Astra keeps `backup_snapshot.json` in private app storage. The first read of a m
 
 Fixed mode recovery requests off. Game Mode recovery requests Standard. Optional ART recovery requests speed-profile. There is no portable snapshot of those original states. Display and overlay recovery re-read stored values. Manual recovery copies include all pending items, including ART. Commands for Termux expect your authorized Shizuku rish shell. Review commands before running them. Outside edits bypass Astra's log and leave its backup intact. Do not clear data or uninstall until changes are restored.
 
-The permission check in Gradle rejects both network permissions in merged manifests. There are no runtime HTTP clients, telemetry, ads, account or location permissions. All Files Access is optional. The APK declares optional media read permissions, optional Usage Access, the Shizuku permission and an app-private AndroidX signature permission. Results remain on the device. The command log is bounded to the newest 200 entries or about 175,000 characters, with a 32 KiB limit for each captured stream. Battery history retains 40 completed tests. Copying information sends it to your phone's clipboard, where you decide how to share it. No private signing key is supplied.
+The permission check in Gradle rejects both network permissions in merged manifests. There are no runtime HTTP clients, telemetry, ads, account or location permissions. All Files Access is optional. The APK declares notification and foreground service permissions for gaming sessions, optional media read permissions, optional Usage Access, the Shizuku permission and an app-private AndroidX signature permission. Results remain on the device. The command log is bounded to the newest 200 entries or about 175,000 characters, with raw private reports omitted for the new process and battery views. Battery history retains 40 completed tests. Copying information sends it to your phone's clipboard, where you decide how to share it. No private signing key is supplied.
 
 ## Rebuild
 

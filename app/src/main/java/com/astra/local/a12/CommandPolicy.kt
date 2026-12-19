@@ -40,6 +40,13 @@ object CommandPolicy {
     )
     val clockTable=listOf("cat","/sys/class/kgsl/kgsl-3d0/devfreq/trans_stat")
     val gpuBusy=listOf("cat","/sys/class/kgsl/kgsl-3d0/gpubusy")
+    // Fixed diagnostics only. Perfetto config is built into the shell service.
+    val frequencyTrace=listOf("perfetto","--txt","-c","-","-o","-")
+    val statRead=listOf("cat","/proc/stat")
+    val processRead=listOf("top","-b","-n","2","-d","1","-m","100","-s","3","-o","PID,USER,%CPU,RES,NAME")
+    val processStates=listOf("dumpsys","activity","oom")
+    val powerRead=listOf("dumpsys","batterystats","--charged","-c")
+    val diagnosticReads=listOf(frequencyTrace,statRead,processRead,processStates,powerRead)
     val cpuRead = listOf("dumpsys","cpuinfo")
     val historyReads=listOf("CAMERA","RECORD_AUDIO").map { listOf("dumpsys","appops","--op",it,"--include-discrete","25") }
     val auditOps = listOf("CAMERA","RECORD_AUDIO","FINE_LOCATION","COARSE_LOCATION")
@@ -47,7 +54,7 @@ object CommandPolicy {
     fun auditTarget(p:String) = p.length <= 255 && p.matches(identifier)
     fun allowed(a: List<String>): Boolean = when {
         a.size==7 && a==auditArgs(a[5],a[6]) && auditTarget(a[5]) && a[6] in auditOps -> true
-        a in historyReads -> true
+        a in historyReads || a in diagnosticReads -> true
         a==clockTable || a==gpuBusy || a in gpuReads || a in currentReads || a == cpuRead || a == listOf("am","kill-all") -> true
         a.size == 3 && a.take(2) == listOf("am","force-stop") -> forcePkg(a[2])
         a.size == 4 && a.take(3) == listOf("cmd","power","set-fixed-performance-mode-enabled") -> a[3] in setOf("true","false")

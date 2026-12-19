@@ -6,6 +6,7 @@
 - [x] Alpha 2 — Sensor access history, offscreen graphics and user-selected file cleanup.
 - [x] Alpha 3 — Dedicated storage review, automatic media matching and GPU timing diagnostics.
 - [x] Alpha 4 — Indexed shared storage, folder totals, resumable duplicate checks and optional CPU frequency readings.
+- [x] Alpha 5 — Performance traces, live CPU, process and battery reports and session monitoring.
 - [ ] 2.0 — Expand the compatibility matrix and verify permissions and migrations on physical devices.
 - [ ] 2.1: hardware, battery, performance and process diagnostics.
 - [ ] 2.2: privacy, security, network.

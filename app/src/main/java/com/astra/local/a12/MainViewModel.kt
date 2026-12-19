@@ -38,6 +38,14 @@ class MainViewModel(app: Application): AndroidViewModel(app) {
         bridge.execute(args).also { log.append(args,it) }
     }, backup, picker::state)
 
+    val diagnostics=Diagnostics(app,bridge,log)
+    fun sampleLoad() {
+        if(canEdit) diagnostics.start(viewModelScope,busy)
+    }
+    fun captureGpu()=operate("Perfetto · 5 second GPU trace") { diagnostics.capture() }
+    fun inspectProcesses()=operate("Reading process activity") { diagnostics.processSnapshot() }
+    fun readPower()=operate("Reading Android battery estimates") { diagnostics.estimates() }
+
     val status = bridge.status
     val events = log.events
     val hardware = MutableStateFlow<HardwareState?>(null)
@@ -60,6 +68,7 @@ class MainViewModel(app: Application): AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { log.load() }.onFailure { message.value = "Unable to read Log. Clear the log to start again." }
             refreshBackups()
+            GameJournal.load(app)
             runCatching { history.value = sessions.load(); historyReady.value = true }
                 .onFailure { message.value = "Saved tests could not be read" }
         }
@@ -68,7 +77,7 @@ class MainViewModel(app: Application): AndroidViewModel(app) {
                 probe.value = null
                 appOpsReport.value=null
                 timeline.value=null
-                if (it) checkAccess()
+                if (it) checkAccess() else diagnostics.clear()
             }
         }
     }

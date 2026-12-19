@@ -12,7 +12,7 @@ import com.astra.core.clockMHz
 import kotlinx.coroutines.*
 import java.io.File
 
-private fun readClocks(count:Int)=List(count) { index ->
+internal fun readClocks(count:Int)=List(count) { index ->
     runCatching {
         val path="/sys/devices/system/cpu/cpu$index/cpufreq/scaling_cur_freq"
         clockMHz(File(path).bufferedReader().use { it.readLine() })

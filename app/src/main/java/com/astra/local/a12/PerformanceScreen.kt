@@ -1,6 +1,8 @@
 package com.astra.local.a12
 
 import android.os.Build
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.BackHandler
 import android.os.Environment
 import android.os.StatFs
 import androidx.compose.foundation.Canvas
@@ -49,7 +51,7 @@ import kotlin.math.*
         Note("API availability does not guarantee a working sensor. Usage history requires an optional grant in Apps. No device administrator is required.")
         Action("Copy compatibility report") {
             val report=buildString {
-                appendLine("Astra 2.0.0-alpha04")
+                appendLine("Astra 2.0.0-alpha05")
                 appendLine("${p.manufacturer} ${p.model} · API ${p.sdk} · ${Build.HARDWARE}")
                 appendLine("Renderer · ${gpu ?: "Unknown"}")
                 matrix.forEach { appendLine("${it.name} · ${it.status}") }
@@ -60,7 +62,17 @@ import kotlin.math.*
     }
 }
 
-@Composable fun PerformanceScreen(d:Desk) = Page {
+@Composable fun PerformanceScreen(d:Desk) {
+    var page by rememberSaveable { mutableStateOf("main") }
+    val game=GameJournal.live.live()
+    BackHandler(page!="main") { page="main" }
+    if(page!="main") {
+        key(page) { Insights(d,page) { page="main" } }
+        return
+    }
+    Page { MainPerformance(d,game) { page=it } }
+}
+@Composable private fun MainPerformance(d:Desk,game:GameRun?,open:(String)->Unit) {
     val vm=d.vm
     val h=vm.hardware.live()
     val usage=vm.currentCpu.live()
@@ -75,6 +87,18 @@ import kotlin.math.*
     }
     LaunchedEffect(Unit) { vm.detectGpu() }
     Heading("Performance")
+    UnitCard {
+        Entry(R.drawable.ic_game,if(game!=null) "Recording · "+duration(game.elapsed) else "Gaming sessions",
+            if(game!=null) "Review live readings or stop" else "Record battery, heat, RAM and CPU clocks",Mint) { open("sessions") }
+        HorizontalDivider(color=Line)
+        Entry(R.drawable.ic_pulse,"Live CPU & thermal history","Device load, core activity and temperature",Sky) { open("live") }
+        if(DeviceGate.canConnect) {
+            HorizontalDivider(color=Line)
+            Entry(R.drawable.ic_chart,"GPU frequency trace","Perfetto · 5 seconds",Lime) { open("gpu") }
+            HorizontalDivider(color=Line)
+            Entry(R.drawable.ic_apps,"Processes & battery","Background activity and Android estimates",Amber) { open("apps") }
+        }
+    }
     var measuring by remember { mutableStateOf(false) }
     var rendering by remember { mutableStateOf(false) }
     FramePanel(vm,hz,measuring,rendering) { measuring=it }

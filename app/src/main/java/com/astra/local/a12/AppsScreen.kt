@@ -28,6 +28,12 @@ import androidx.activity.compose.BackHandler
 
 @Composable fun AppsScreen(d:Desk) {
     val vm=d.vm
+    var report by rememberSaveable { mutableStateOf(false) }
+    if(report) {
+        BackHandler { report=false }
+        Insights(d,"apps") { report=false }
+        return
+    }
     var privacy by rememberSaveable { mutableStateOf(false) }
     if(privacy) {
         PrivacyScreen(d) { privacy=false }
@@ -53,6 +59,10 @@ import androidx.activity.compose.BackHandler
         verticalArrangement=Arrangement.spacedBy(11.dp)) {
         item { Heading("Apps & processes") }
         item { UnitCard {
+            if(DeviceGate.canConnect) {
+                Entry(R.drawable.ic_pulse,"Processes & battery","CPU, resident memory and estimated mAh",Mint) { report=true }
+                HorizontalDivider(color=Line)
+            }
             Entry(R.drawable.ic_shield,"Privacy & activity","Mic & camera history, permissions and app activity",Sky) { privacy=true }
         } }
         if(DeviceGate.canConnect) item { NeedsAccess(d) }

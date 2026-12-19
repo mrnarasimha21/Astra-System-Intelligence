@@ -1,11 +1,15 @@
 # Astra System Intelligence
 
-**2.0.0-alpha04** · Android 8+ · Kotlin · Material 3 · offline
+**2.0.0-alpha05** · Android 8+ · Kotlin · Material 3 · offline
 
 Review local storage, investigate battery drain, check recent sensor activity and compare graphics timings. Astra works without root or Developer options. Optional system changes remain limited to the original Realme 7 Pro Android 12 profile.
 
 | Question | Where to look |
 | --- | --- |
+| What changed during play? | Perf → Gaming sessions lets you label and record a session with a visible Stop action. |
+| Can the kernel report GPU clock changes? | Perf → GPU frequency trace runs a five-second Perfetto capture. Empty traces are possible. |
+| Which processes used CPU or battery? | Apps → Processes & battery separates short CPU samples and resident memory from Android’s longer-term UID energy estimates. |
+| How hot is the device getting? | Perf → Live CPU & thermal history shows battery temperature, Android thermal status and free RAM. |
 | Is my battery reading plausible? | Tap the Home battery panel → Sensor diagnostics shows raw values, the charge change and the chosen current source. |
 | When was the microphone or camera used? | Apps → Privacy & activity → Mic & cam → Read sensor history. Requires supported Shizuku access. The Android privacy shortcut also works independently. |
 | Where can I remove large files or duplicate copies? | Storage → Scan photos & videos or Set up shared scan. For selected documents use Scan folder or Pick files. Review every selection. |

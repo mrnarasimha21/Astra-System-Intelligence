@@ -1,6 +1,6 @@
-# Astra 2.0.0-alpha04 checks
+# Astra 2.0.0-alpha05 checks
 
-Application ID `com.astra.local.a12`, version code 6. See the [Alpha 3 record](docs/validation-2.0.0-alpha03.md).
+Application ID `com.astra.local.a12`, version code 7. See the [Alpha 4 record](docs/validation-2.0.0-alpha04.md).
 
 Use JDK 17, Gradle 8.9 and Android SDK 35. Target 34, minimum 26.
 
@@ -8,19 +8,18 @@ Use JDK 17, Gradle 8.9 and Android SDK 35. Target 34, minimum 26.
 ./gradlew test :app:lintDebug :app:assembleDebug :app:assembleRelease
 ```
 
-During development, all 39 app tests passed against both variants, plus 35 tests in the core module. New coverage includes category boundaries, chat folders, protected paths, byte totals, pausing a hash, continuing after a byte limit and frequency bounds. The merged manifest checks enforce offline operation. A separate simulated provider exercise covered a denied grant, indexed documents, stale file rejection and single-copy protection.
+The core suite contains 41 tests. The 43 Android module tests run against both debug and release variants. The new cases cover frequency trace parsing, invalid input, exact command allowlisting, CPU intervals and missing cores, PID and name matching, battery estimate filtering, recording checkpoints and rate suppression.
 
-## Alpha 4 device checklist
+## Android 12 shell samples
 
-1. Update from the signed Alpha 3 APK without uninstalling. Verify the old settings and backup remain available.
-2. Leave All Files Access off. Try the picker and media-only scan separately. Decline the special access request once.
-3. Enable shared access if desired and scan a disposable set with a PDF, ZIP and two matching screenshots. Review the folder chart, exclusions and file thresholds. Stop a long duplicate check and continue it on the same screen.
-4. Check that selecting every copy blocks review. Inspect and cancel Android’s trash prompt. Revoke All Files Access in Settings and confirm that shared scanning is disabled.
-5. Run the CPU clock sample with Shizuku disconnected. Confirm that restricted readings show no invented values and that the sample stops in the background.
+A local development run used Android 12 emulator output with the project parsers. The CPU snapshot contained two cores. An 80-row process report yielded ten Android state matches and the current battery report had 22 positive app UID totals. The five-second Perfetto request produced a parseable trace with no GPU frequency events. These are parser checks on emulator data. They cannot verify shell access or GPU driver events on a Realme phone.
 
-## Additional release checks
+## Physical device checklist
 
-- Verify the release with Android Build Tools and compare the certificate with Alpha 3. Keep the signing key outside the repository. Debug artifacts use a separate key.
-- Check the permission prompt, limited or denied access, preview thumbnails, content matching and cancellation on disposable media. Ensure no item starts selected. Android trash and document deletion have different recovery behavior.
-- On stock RMX2170 / F.25, compare the eight-second chart and offscreen test with and without Shizuku. Inspect the source label. System clocks, driver intervals and GL timers are all optional.
-- See the [device checklist](DEVICE_COMPATIBILITY.md). Unit tests and CI alone cannot verify a particular Adreno driver, device policy or provider.
+1. Install the signed update over the signed Alpha 4 build. Verify Tools shows Alpha 5 and previously saved battery tests remain available.
+2. Keep Shizuku off. Start a session in Perf with notifications enabled. Select an app label, launch the app, return after several samples and stop from the notification. Confirm a local chart and no automatic restart. Repeat with notifications off and verify the recorder stays off.
+3. On stock Realme UI 3.0, RMX2170 or RMX2170L1, API 31, confirm firmware in Tools. Check Shizuku is in ADB mode and remains running when switching apps. If shell access is denied, review Disable permission monitoring in Developer options and its security tradeoff. Skip privileged diagnostics if you prefer to keep monitoring enabled.
+4. Open Perf → GPU frequency trace. Run the trace twice, once at idle and once while scrolling. Inspect the exit code and messages in Tools. Missing events are a valid result. Never infer utilization from frequency.
+5. Run Live CPU for at least two intervals. Confirm the sample stops when switching tabs. Test denial by disconnecting Shizuku. Check battery temperature and thermal status separately.
+6. In Apps → Processes & battery, inspect both tabs. Check unclassified and background states separately. Battery estimates cover Android’s charged window. Check optional Android battery settings navigation.
+7. Confirm Storage and the original recovery functions still open. Avoid changes to any system setting during diagnostics.
