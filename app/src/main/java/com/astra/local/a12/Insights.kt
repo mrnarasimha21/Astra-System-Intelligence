@@ -17,7 +17,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlin.math.*
 
-@Composable fun Insights(d:Desk,page:String,back:()->Unit)=Page {
+@Composable fun Insights(d:Desk,page:String,record:()->Unit={ d.nav(Tab.PERFORMANCE) },back:()->Unit)=Page {
     TextButton(onClick=back) { Glyph(R.drawable.ic_back); Text("  Back") }
     Heading(when(page) {
         "live" -> "CPU & thermal"
@@ -30,7 +30,7 @@ import kotlin.math.*
     }
     when(page) {
         "live" -> LiveInsights(d)
-        "gpu" -> FrequencyPanel(d)
+        "gpu" -> FrequencyPanel(d,record)
         "apps" -> ResourcePanel(d)
         else -> GamePanel(d)
     }
@@ -119,7 +119,7 @@ import kotlin.math.*
     }
 }
 
-@Composable private fun FrequencyPanel(d:Desk) {
+@Composable private fun FrequencyPanel(d:Desk,record:()->Unit) {
     val result=d.vm.diagnostics.trace.live()
     val capturing=d.vm.working.live().startsWith("Perfetto")
     UnitCard(color=Color(0xff202342)) {
@@ -127,7 +127,7 @@ import kotlin.math.*
         Section(d.vm.renderer.live() ?: "GPU clock changes")
         Note("Capture five seconds of device-wide clock changes. Scroll or use the phone normally during the trace. This reads events without setting any clock.")
         Action(if(capturing) "Capturing…" else "Trace GPU frequency",d.ready(),true) { d.vm.captureGpu() }
-        Note("Some kernels omit this event. Only numeric readings are kept. The trace stays in memory and is discarded after parsing.")
+        Note("Only numeric results are saved. The raw trace stays in memory and is discarded after parsing.")
     }
     result?.let { report ->
         UnitCard {
@@ -138,12 +138,15 @@ import kotlin.math.*
                 Trend(gpu.recent.map { it/1000.0 },Mint," MHz")
                 Metric("Full trace","${gpu.count} events")
                 Metric("Observed range","${num(gpu.low/1000.0)} – ${num(gpu.peak/1000.0)} MHz")
-                Note("Chart shows up to 48 changes in event order.")
+                Note("Up to 48 changes in event order. Spacing here does not represent elapsed time.")
+                ClockDistribution(gpu.durations)
             }
             Note(report.note,if(report.changes.isEmpty()) Amber else Sky)
         }
     }
     UnitCard {
+        Entry(R.drawable.ic_game,"Record GPU history","Turn on GPU history in Gaming sessions.",Mint,record)
+        HorizontalDivider(color=Line)
         TitleIcon(R.drawable.ic_pulse,"Reading the result",Lime)
         Note("Clock changes do not measure GPU utilization or FPS. For rendering time, return to Perf and run the graphics test.")
     }

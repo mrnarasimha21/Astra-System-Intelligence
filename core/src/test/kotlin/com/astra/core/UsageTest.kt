@@ -77,7 +77,11 @@ class UsageTest {
             packet(200,640000)+packet(60,222000,id=1)+child(2,packet(600,544000))
         val events=GpuTrace.parse(bytes)
         assertEquals(listOf(222000,345000,640000,490000),events.map { it.khz })
-        assertEquals("0,3,345000,640000,490000,345000,640000,490000",GpuTrace.summary(bytes).lines().last())
+        // The malformed clock event suppresses time attribution without discarding other readings.
+        val line="0,3,345000,640000,490000,345000,640000,490000"
+        assertEquals(line,GpuTrace.summary(bytes).lines().last())
+        assertEquals(line+"|345000:100,640000:100",
+            GpuTrace.summary(packet(300,490000)+packet(100,345000)+packet(200,640000)))
     }
     @Test fun rejectMalformedOrOversizedTraces() {
         assertThrows(IllegalArgumentException::class.java) { GpuTrace.parse(byteArrayOf(10,44,2)) }
@@ -85,5 +89,23 @@ class UsageTest {
         assertThrows(IllegalArgumentException::class.java) { GpuTrace.parse(ByteArray(11) { -1 }) }
         assertTrue(GpuTrace.parse(packet(25,0)).isEmpty())
         assertTrue(GpuTrace.parse(child(1,child(5,byteArrayOf(1,2)))).isEmpty())
+    }
+
+    @Test fun oneWindowHasNoAssumedHeadOrTail() {
+        fun at(t:Long,k:Int=267000)=GpuTrace.Event(t,0,k)
+        val e=listOf(at(100L),at(130L,430000),at(190L),at(230L,310000))
+        assertEquals(mapOf(267000 to 70L,430000 to 60L),GpuTrace.intervals(e))
+        assertTrue(GpuTrace.intervals(e.take(1)).isEmpty())
+        assertTrue(GpuTrace.intervals(e.reversed()).isEmpty())
+        assertTrue(GpuTrace.intervals(listOf(e.first(),e.last().copy(gpu=1))).isEmpty())
+        assertTrue(GpuTrace.intervals(e+at(6000000000L)).isEmpty())
+    }
+    @Test fun lossAndZeroValuesInvalidateTiming() {
+        val series=packet(900,430000)+packet(250,267000)
+        val loss=child(1,child(1,number(3,1)))
+        assertFalse(GpuTrace.summary(series+loss).contains("|"))
+        assertFalse(GpuTrace.summary(series+packet(500,0)).contains("|"))
+        assertFalse(GpuTrace.summary(packet(30,267000)).contains("|"))
+        assertTrue(GpuTrace.summary(series).endsWith("|267000:650"))
     }
 }

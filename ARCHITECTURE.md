@@ -13,3 +13,7 @@ The two build modules separate Android-specific collection from logic that can b
 - **Build checks** reject network permissions in merged manifests. CI runs the unit tests, lint and both build variants with read-only repository permissions and no release key.
 
 Future feature modules should retain the standalone path and avoid changing the scope of existing user grants. The roadmap remains separate from shipped capabilities.
+
+## Alpha 6 session telemetry
+
+The activity and foreground service hold independent references to one Shizuku connection and log writer. A periodic trace uses a non-queuing lock and yields to an active foreground command. The shell service accepts only the existing fixed five-second capture configuration. GPU trace decoding stays in the shell process. Only numeric event summaries, at most 48 recent changes per capture per GPU and up to 64 clock-duration buckets per GPU cross the bridge. The session recorder stores GPU 0 and records missing or denied windows separately. Each valid interval is bounded by adjacent timestamps on the same GPU in one trace. The floating display consumes session data and readable CPU frequencies locally. It never launches shell commands itself.

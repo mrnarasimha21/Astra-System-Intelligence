@@ -30,8 +30,9 @@ class MainViewModel(app: Application): AndroidViewModel(app) {
     }
     private val picker = AppPicker(app)
     private val backup = BackupManager(app)
-    private val log = CommandLog(app)
-    private val bridge = ShizukuBridge(app)
+    private val access=ShellAccess.acquire(app)
+    private val log=access.log
+    private val bridge=access.bridge
     private val sessions = SessionStore(app)
     private val prefs = app.getSharedPreferences("astra",0)
     private val commands = PerfCommands({ args ->
@@ -286,5 +287,5 @@ class MainViewModel(app: Application): AndroidViewModel(app) {
         }
     },copy)
 
-    override fun onCleared() { bridge.close(); super.onCleared() }
+    override fun onCleared() { ShellAccess.release(access); super.onCleared() }
 }

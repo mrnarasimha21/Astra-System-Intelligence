@@ -52,18 +52,22 @@ data_sources {
         }
     }
 
-    fun parse(bytes:ByteArray):List<Event> {
+    private data class Capture(val events:List<Event>, val reliable:Boolean)
+    private fun decode(bytes:ByteArray):Capture {
+        var reliable=true
         require(bytes.size<=MAX_BYTES)
         val events=mutableListOf<Event>()
         Reader(bytes,0,bytes.size).fields { tag,packet ->
             if(tag==1) packet.fields { field,bundle ->
-                if(field==1) bundle.fields { type,event ->
+                if(field==1) bundle.fields({ n,v -> if(n==3 && v!=0L) reliable=false }) { type,event ->
                     if(type==2) {
                         var time=0L
                         var gpu=-1L
                         var khz=0L
+                        var clockEvent=false
                         event.fields({ k,v -> if(k==1) time=v }) { k,clock ->
                             if(k==332) clock.fields(value={ n,v ->
+                                clockEvent=true
                                 if(n==1) gpu=v
                                 if(n==2) khz=v
                             })
@@ -71,18 +75,39 @@ data_sources {
                         if(time>0 && gpu in 0..63 && khz in 1000..2_000_000) {
                             require(events.size<65536)
                             events.add(Event(time,gpu.toInt(),khz.toInt()))
-                        }
+                        } else if(clockEvent) reliable=false
                     }
                 }
             }
         }
-        return events.sortedBy { it.timeNs }
+        return Capture(events.sortedBy { it.timeNs },reliable)
     }
 
-    // Keep raw traces inside the shell process. Send only numeric summaries and a short series.
-    fun summary(bytes:ByteArray):String = parse(bytes).groupBy { it.gpu }.map { (id,events) ->
-        val values=events.map { it.khz }
-        listOf(id,values.size,values.min(),values.max(),values.last()).joinToString(",")+
-            ","+values.takeLast(48).joinToString(",")
-    }.joinToString("\n")
+    fun parse(bytes:ByteArray):List<Event> = decode(bytes).events
+
+    // Each call describes one capture. Boundaries between captures have unknown clock state.
+    fun intervals(events:List<Event>):Map<Int,Long> {
+        if(events.size<2 || events.last().timeNs-events.first().timeNs>5_500_000_000L) return emptyMap()
+        val times=sortedMapOf<Int,Long>()
+        for(i in 1 until events.size) {
+            val prev=events[i-1]
+            val next=events[i]
+            if(next.gpu!=prev.gpu || next.timeNs<prev.timeNs) return emptyMap()
+            val duration=next.timeNs-prev.timeNs
+            if(duration>0) times[prev.khz]=(times[prev.khz] ?: 0L)+duration
+        }
+        return times.takeIf { it.size<=64 }.orEmpty()
+    }
+
+    // Numeric transfer only. No unbounded event lists or raw trace data cross Binder.
+    fun summary(bytes:ByteArray):String {
+        val capture=decode(bytes)
+        return capture.events.groupBy { it.gpu }.map { (id,events) ->
+            val values=events.map { it.khz }
+            val times=if(capture.reliable) intervals(events) else emptyMap()
+            val series=listOf(id,values.size,values.min(),values.max(),values.last())+values.takeLast(48)
+            series.joinToString(",")+if(times.isEmpty()) "" else
+                times.entries.joinToString(",",prefix="|") { "${it.key}:${it.value}" }
+        }.joinToString("\n")
+    }
 }

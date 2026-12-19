@@ -13,6 +13,29 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+// The foreground recorder may outlive the activity. Both use one Binder and one log writer.
+class ShellAccess private constructor(context:Context) {
+    val bridge=ShizukuBridge(context.applicationContext)
+    val log=CommandLog(context.applicationContext)
+    private var clients=0
+    companion object {
+        private var current:ShellAccess?=null
+        @Synchronized fun acquire(ctx:Context):ShellAccess {
+            val access=current ?: ShellAccess(ctx).also { current=it }
+            access.clients++
+            return access
+        }
+        @Synchronized fun release(access:ShellAccess) {
+            if(current===access && --access.clients==0) {
+                current=null
+                access.bridge.close()
+            }
+        }
+    }
+}
 
 class ShizukuBridge(private val context: Context) {
     private val _status = MutableStateFlow("Stopped")
@@ -23,7 +46,7 @@ class ShizukuBridge(private val context: Context) {
     private var bound = false
     private var failed = false
     private val args = Shizuku.UserServiceArgs(ComponentName(context, ShellUserService::class.java))
-        .tag("astra-local-a12-v2").processNameSuffix("astra_shell").daemon(false).version(7)
+        .tag("astra-local-a12-v2").processNameSuffix("astra_shell").daemon(false).version(8)
     private val connection = object: ServiceConnection {
         override fun onServiceConnected(name: ComponentName, service: IBinder) {
             if (closed || !bound || !service.isBinderAlive) return
@@ -83,7 +106,15 @@ class ShizukuBridge(private val context: Context) {
             }
         } catch(e: Exception) { disconnect("Access denied",true) }
     }
-    suspend fun execute(command: List<String>): ShellResult = withContext(Dispatchers.IO) {
+    private val gate=Mutex()
+    suspend fun execute(command: List<String>): ShellResult = gate.withLock { executeLocked(command) }
+
+    // A periodic sample must never queue behind a lengthy maintenance operation.
+    suspend fun tryTrace():ShellResult? {
+        if(!gate.tryLock()) return null
+        return try { executeLocked(CommandPolicy.frequencyTrace) } finally { gate.unlock() }
+    }
+    private suspend fun executeLocked(command: List<String>): ShellResult = withContext(Dispatchers.IO) {
         val start = SystemClock.elapsedRealtime()
         try {
             require(CommandPolicy.allowed(command))

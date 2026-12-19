@@ -4,6 +4,13 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
+import android.net.Uri
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -25,6 +32,19 @@ import kotlinx.coroutines.launch
     val entries=GameJournal.history.live()
     val error=GameJournal.error.live()
     var selected by rememberSaveable { mutableStateOf("") }
+    var trace by rememberSaveable { mutableStateOf(false) }
+    var badge by rememberSaveable { mutableStateOf(false) }
+    var right by rememberSaveable { mutableStateOf(true) }
+    var permitted by remember { mutableStateOf(Settings.canDrawOverlays(ctx)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        permitted=Settings.canDrawOverlays(ctx)
+        if(!permitted) badge=false
+    }
+    val overlaySettings=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        permitted=Settings.canDrawOverlays(ctx)
+        badge=permitted
+    }
+    val connected=d.vm.status.live()=="Connected" && d.vm.confirmed.live()
     var choosing by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
     var chosenRun by remember { mutableLongStateOf(0L) }
@@ -32,10 +52,15 @@ import kotlinx.coroutines.launch
     val scope=rememberCoroutineScope()
     fun begin() {
         GameJournal.error.value=""
+        if(trace && !d.vm.canEdit) {
+            d.vm.message.value="Reconnect Shizuku or turn off GPU history."
+            return
+        }
         runCatching {
             check(GameRecorder.canNotify(ctx))
             ctx.startForegroundService(Intent(ctx,GameRecorder::class.java).setAction(GameRecorder.START)
-                .putExtra("package",selected))
+                .putExtra("package",selected).putExtra("gpu",trace)
+                .putExtra("overlay",badge && permitted).putExtra("right",right))
         }.onFailure { GameJournal.error.value="Enable Astra’s gaming session notifications and try again." }
     }
     val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -48,7 +73,7 @@ import kotlinx.coroutines.launch
     if(recording==null) {
         UnitCard(color=Color(0xff172d34)) {
             TitleIcon(R.drawable.ic_game,"Record while you play")
-            Note("Device readings every 15 seconds for up to two hours. An optional game label helps compare sessions. All activity on the phone contributes to these readings.")
+            Note("Whole-device readings every 15 seconds for up to two hours. Choose a game to launch and compare later.")
             Entry(R.drawable.ic_apps,apps.find { it.pkg==selected }?.label ?: selected.ifBlank { "Any game" },
                 if(choosing) "Close picker" else "Choose a label",Sky) { choosing=!choosing }
             if(choosing) {
@@ -61,17 +86,43 @@ import kotlinx.coroutines.launch
                     }
                 }
             }
-            Action("Start session",solid=true) {
+            HorizontalDivider(color=Line)
+            if(DeviceGate.canConnect) {
+                SessionSwitch("GPU history",trace,connected || trace) { trace=it }
+                if(!connected) Note("Connect Shizuku in Tools for GPU tracing.",Amber)
+                else if(trace) Note("A five-second trace every 15 seconds uses extra power. The first result takes a few seconds.")
+            }
+            if(permitted) {
+                SessionSwitch("Floating monitor",badge) { badge=it }
+                if(badge) {
+                    Options(listOf("Top left","Top right"),if(right) 1 else 0) { right=it==1 }
+                    Note("Appears over other apps during recording. Hide it from the notification.")
+                }
+            } else {
+                TextButton(onClick={
+                    runCatching {
+                        overlaySettings.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:${ctx.packageName}")))
+                    }.onFailure { d.open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION) }
+                }) { Text("Enable floating monitor") }
+                Note("Optional. Allow Astra to display over other apps. It does not receive touches.")
+            }
+            Action("Start session",enabled=!trace || connected,solid=true) {
                 if(Build.VERSION.SDK_INT>=33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
                     permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 else begin()
             }
-            Note("Stop from the notification or return here. Recording uses some battery. No screen capture, root or Shizuku needed.")
+            Note("Stop here or from the notification. Battery, heat, RAM and CPU clocks work without Shizuku.")
         }
     } else {
         UnitCard(color=Color(0xff172d34)) {
-            LargeValue("Recording · ${recording.points.size} samples",duration(recording.elapsed))
+            LargeValue("Recording · ${recording.points.size} ${if(recording.points.size==1) "sample" else "samples"}",elapsedLabel(recording.elapsed))
             Note(recording.pkg.ifBlank { "No game label" })
+            val gpu=recording.points.lastOrNull()?.gpu
+            if(gpu!=null && gpu.state!=GpuState.OFF) {
+                Metric("GPU 0 · last change",mhz(gpu.clock?.latest),Mint)
+                Note(gpu.state.message,if(gpu.state in listOf(GpuState.ERROR,GpuState.DISCONNECTED)) Amber else Sky)
+            }
             if(recording.pkg.isNotBlank()) Action("Open selected app") {
                 runCatching { ctx.startActivity(requireNotNull(ctx.packageManager.getLaunchIntentForPackage(recording.pkg))) }
                     .onFailure { d.vm.message.value="Open the app manually." }
@@ -81,20 +132,33 @@ import kotlinx.coroutines.launch
                     .onFailure { d.vm.message.value="Use Stop in the recording notification." }
             }
         }
+        when(SessionDisplay.state.live()) {
+            BadgeState.ARMED, BadgeState.VISIBLE -> UnitCard {
+                Note("The monitor appears when you switch away from Astra.",Mint)
+                Action("Hide floating monitor") {
+                    runCatching { ctx.startService(Intent(ctx,GameRecorder::class.java).setAction(GameRecorder.HIDE)) }
+                        .onFailure { d.vm.message.value="Hide from the notification." }
+                }
+            }
+            BadgeState.BLOCKED -> Note("Floating monitor unavailable. Check Display over other apps.",Amber)
+            BadgeState.OFF -> Unit
+        }
         SessionTrends(recording)
     }
     val saved=entries.filterNot { it.start==recording?.start }
     if(saved.isNotEmpty()) {
+        if(saved.size>1) CompareSessions(saved)
         Section("Recent sessions")
         Note("Last 10 on this device. Interrupted sessions may contain only the last checkpoint.")
         saved.forEach { run ->
             UnitCard {
                 Entry(R.drawable.ic_history,run.pkg.ifEmpty { "Any game" },
-                    "${whenLocal(run.start)} · ${duration(run.elapsed)} · ${run.end}",Sky) {
+                    "${whenLocal(run.start)} · ${elapsedLabel(run.elapsed)} · ${run.end}",Sky) {
                     chosenRun=if(chosenRun==run.start) 0L else run.start
                 }
                 Metric("Battery change",run.delta?.let { "${it.signed()} percentage points" } ?: "—")
-                Metric("Peak battery temperature",temperature(run.points.mapNotNull { it.temp }.maxOrNull()))
+                Metric("Peak battery temperature",temperature(run.peakTemp))
+                if(run.clocks.isNotEmpty()) Metric("Peak GPU observed",mhz(run.clocks.maxOf { it.peak }),Mint)
             }
             if(chosenRun==run.start) SessionTrends(run)
         }
@@ -107,14 +171,14 @@ import kotlinx.coroutines.launch
 @Composable private fun SessionTrends(run:GameRun) {
     val data=run.points
     if(data.isEmpty()) return
+    if(data.any { it.gpu.state!=GpuState.OFF }) SessionClocks(run)
+    ThermalReview(run)
     var tab by remember(run.start) { mutableIntStateOf(0) }
     UnitCard {
         TitleIcon(R.drawable.ic_chart,"Session readings",Sky)
         Metric("Battery","${pct(data.first().level)} → ${pct(data.last().level)}")
         Metric("Drain rate",run.hourly?.let { "${num(it)} pp/h" } ?: "Unavailable")
         if(run.hourly==null) Note("A rate needs 10 minutes of continuous unplugged samples with a stable or falling level.")
-        val highest=data.mapNotNull { it.thermal }.maxOrNull()
-        Metric("Highest thermal status",highest?.let { listOf("None","Light","Moderate","Severe","Critical","Emergency","Shutdown").getOrNull(it) } ?: "—")
         Options(listOf("Heat","Battery","RAM","CPU"),tab) { tab=it }
         when(tab) {
             0 -> Trend(data.map { it.temp },Lime," °C")
@@ -129,5 +193,12 @@ import kotlinx.coroutines.launch
         }
         Note("${data.size} samples in collection order. CPU clocks and battery readings describe the whole device. Game FPS is unavailable.")
         if(run.hasGap) Note("Sampling gaps over 30 seconds detected. Android may have suspended the recorder.",Amber)
+    }
+}
+
+@Composable private fun SessionSwitch(title:String,on:Boolean,enabled:Boolean=true,change:(Boolean)->Unit) {
+    Row(verticalAlignment=Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { Text(title,color=if(enabled) White else Muted) }
+        Switch(on,change,enabled=enabled,modifier=Modifier.semantics { contentDescription=title })
     }
 }

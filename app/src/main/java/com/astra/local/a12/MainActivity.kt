@@ -50,6 +50,14 @@ class MainActivity: ComponentActivity() {
             AstraApp(vm,::copy,::open)
         } }
     }
+    override fun onStart() {
+        super.onStart()
+        astraPresence.started()
+    }
+    override fun onStop() {
+        astraPresence.stopped()
+        super.onStop()
+    }
     override fun onResume() {
         super.onResume()
         vm.connect()

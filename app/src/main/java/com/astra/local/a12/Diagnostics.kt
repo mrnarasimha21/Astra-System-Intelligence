@@ -5,15 +5,6 @@ import com.astra.core.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
-data class GpuChange(val id:Int,val count:Int,val low:Int,val peak:Int,val latest:Int,val recent:List<Int>) {
-    companion object {
-        fun read(line:String):GpuChange? {
-            val fields=line.split(',').map { it.toIntOrNull() ?: return null }
-            if(fields.size !in 6..53 || fields[1]<1 || fields.drop(2).any { it !in 1000..2_000_000 }) return null
-            return GpuChange(fields[0],fields[1],fields[2],fields[3],fields[4],fields.drop(5))
-        }
-    }
-}
 data class TraceReport(val changes:List<GpuChange>,val note:String,val at:Long)
 data class AppPower(val uid:Int,val name:String,val packages:String,val amount:Double)
 data class Consumption(val rows:List<AppPower>,val at:Long)
@@ -53,7 +44,7 @@ class Diagnostics(private val app:Context,private val shell:ShizukuBridge,privat
     suspend fun capture():String {
         trace.value=null
         val result=read(CommandPolicy.frequencyTrace)
-        val valid=result.code==0 && !result.stdout.contains("[output truncated]") && !result.stderr.contains("failed",true)
+        val valid=result.validTrace()
         val events=if(valid) result.stdout.lines().mapNotNull(GpuChange::read) else emptyList()
         val note=when {
             !valid -> "Trace failed · exit ${result.code}. See Tools → Command log."

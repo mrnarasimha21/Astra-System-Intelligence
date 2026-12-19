@@ -1,20 +1,33 @@
 # Astra System Intelligence
 
-**Astra 2.0 alpha 5** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
+**Astra 2.0 alpha 6** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
 
 ## Updating from Astra 1.0.x or an earlier signed 2.0 alpha
 
-Tap **Astra-2.0.0-alpha05.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
+Tap **Astra-2.0.0-alpha06.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
 
-## Alpha 5
+## Alpha 6
 
-### Record a gaming session
+### Record and compare a game
 
-Go to **Perf → Gaming sessions**. Optionally select a label such as BGMI Air. Tap **Start session**, allow notifications if asked, then open the selected app or switch to any game. Keep the visible notification enabled. Tap **Stop & save** in the notification or return to the recorder. Review the saved entry and toggle Heat, Battery, RAM or CPU. Clearing gaming history leaves battery tests and recovery files intact.
+1. Open **Perf → Gaming sessions**. Tap **Any game** to choose a label such as BGMI Air. You can also leave the label blank.
+2. For optional **GPU history** on the supported Realme, confirm the firmware in Tools and connect Shizuku in shell mode. Turn on GPU history before starting. You can use the rest of the recorder without Shizuku.
+3. For the optional **Floating monitor**, tap **Enable floating monitor** and allow Astra under Display over other apps. Return to the recorder and check the switch. Choose a corner. The badge disappears when you return to Astra so its controls stay readable. You can leave this off and still collect the same history.
+4. Tap **Start session**, allow notifications if asked, then **Open selected app** or switch to your game. Keep the ongoing notification enabled. Tap **Hide monitor** to remove the display while continuing to record. Tap **Stop & save** in the notification or recorder to finish. Allow a few seconds for an in-progress trace to return.
+5. Open the saved row to inspect the charts. After saving two sessions, open **Compare sessions** and use rows A and B to choose recordings. To compare BGMI runs, keep brightness, network, game settings, starting temperature and duration similar. Use the same monitoring options. The estimates include Astra’s own overhead.
 
-Every 15 seconds the recorder samples device battery percentage, battery temperature, thermal severity, available RAM and the low and high CPU clocks among readable cores. It records the whole device, including activity before the game starts or while you switch apps. The label does not establish which app is active. There is no overlay, game injection, framebuffer capture or game FPS counter. Recording itself consumes some resources.
+### Reading the results
 
-The service stops after about two hours of awake operation or on request. It holds no wake lock. Android can delay samples or terminate the service. A saved checkpoint marked Interrupted may be up to a minute behind. Drain in percentage points per hour requires at least ten minutes of unplugged readings, no gap over 30 seconds and a nonincreasing endpoint level. No battery capacity estimate is inferred.
+- **CPU & GPU clocks** plots the highest readable CPU core frequency alongside GPU 0’s range and final reported event from each five-second capture. Each mark uses the sample completion time. The clock values are snapshots from across the phone. Blank spans have no measurements. Zoom changes only the timeline.
+- **GPU time by clock** assigns the elapsed time between consecutive events in one capture to the earlier frequency. Percentages use the sum of these intervals. Time before the first event, after the last event and between captures is unknown. A single change gives a clock and no timed interval. A flagged ftrace loss or invalid clock suppresses timing for that capture. The result is an estimate that can miss unreported changes.
+- **Thermal review** shows peak battery temperature, Android’s highest reported thermal severity and the number of samples with a raised level. After at least one minute and enough readings, it compares simple sample averages from the first and last thirds. Differences in workload, power state and sampling coverage affect clocks. The readings cannot identify GPU-specific throttling or measure chip temperature.
+- **Floating monitor** shows battery, battery temperature, the highest sampled CPU clock and, when enabled, the last reported GPU change. CPU clocks refresh about every three seconds while the screen is unlocked. Battery and GPU follow the recorder. The badge leaves GPU blank after an empty capture or stale sample. This display may appear over any app during a session. Some screens block overlays. Check a game’s rules before using a floating window.
+
+### Sampling and retention
+
+Astra takes a baseline, then samples roughly every 15 seconds. With GPU history enabled, the first sample after the baseline follows the first trace. No new trace starts while locked, disconnected or busy with another command. The status explains skipped samples. Missing GPU events leave the other sensors usable. The label does not verify which app was in front. There is no game injection, screen recording, GPU utilization percentage or game FPS counter.
+
+The service stops after about two hours of awake operation or on request. It holds no wake lock. Android can delay samples or terminate the service. Interrupted sessions may be missing the last minute. Drain in percentage points per hour requires at least ten minutes of unplugged readings, no gap over 30 seconds and a nonincreasing endpoint level. The last ten sessions stay on this device. Older sessions remain readable without GPU data. Clearing gaming history leaves battery tests, command logs and recovery files intact.
 
 ### Live diagnostics
 

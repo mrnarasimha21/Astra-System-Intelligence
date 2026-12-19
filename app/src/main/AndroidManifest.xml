@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"/>
     <!-- User-initiated gaming sessions with a visible Stop action. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Off by default. Follows an explicit request for the touch-through session display. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <queries>
@@ -46,7 +48,7 @@
         </activity>
         <service android:name=".GameRecorder" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="User-started local battery, CPU clock, memory and thermal recording while playing a game, with an ongoing stop action and a two-hour limit."/>
+                android:value="User-started local battery, CPU and optional GPU clock, memory and thermal recording while playing a game, with an ongoing stop action and a two-hour limit."/>
         </service>
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

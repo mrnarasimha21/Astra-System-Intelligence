@@ -14,6 +14,8 @@ The validated project lineage targets RMX2170 and RMX2170L1. The chipset target 
 
 F.25 reports include unreadable GPU clock files and inconsistent battery current. Denied sensors remain explicitly unavailable. No conversion factor, forced sign reversal or dual-cell multiplier is assumed. Frame intervals in Astra do not establish GPU load or game FPS.
 
+An Alpha 5 test on a Realme 7 Pro recorded five GPU 0 events between 267 and 430 MHz via Perfetto despite direct clock reads being denied. This is one observation. It does not set a maximum, guarantee another recording or confirm the newer session monitor on every build.
+
 ## Test checklist
 
 1. Open Astra without Shizuku. Verify Battery and Perf, then inspect Tools → Device capabilities.

@@ -1,5 +1,12 @@
 # Changes
 
+## 2.0.0-alpha06
+
+- Added optional repeated GPU 0 tracing while a game session is active. Single traces and saved sessions estimate time between observed changes.
+- Added a combined CPU and GPU chart, thermal review and side-by-side comparison of any two saved runs.
+- Added a touch-through floating monitor with a separate Android permission and a notification action to hide it.
+- Retained Alpha 5 recordings, app ID, offline checks, recovery and shell allowlist.
+
 ## 2.0.0-alpha05
 
 - Added a five-second Perfetto GPU frequency probe and a bounded decoder for reported changes.

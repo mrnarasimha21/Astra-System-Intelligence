@@ -51,7 +51,7 @@ import kotlin.math.*
         Note("API availability does not guarantee a working sensor. Usage history requires an optional grant in Apps. No device administrator is required.")
         Action("Copy compatibility report") {
             val report=buildString {
-                appendLine("Astra 2.0.0-alpha05")
+                appendLine("Astra 2.0.0-alpha06")
                 appendLine("${p.manufacturer} ${p.model} · API ${p.sdk} · ${Build.HARDWARE}")
                 appendLine("Renderer · ${gpu ?: "Unknown"}")
                 matrix.forEach { appendLine("${it.name} · ${it.status}") }
@@ -67,7 +67,7 @@ import kotlin.math.*
     val game=GameJournal.live.live()
     BackHandler(page!="main") { page="main" }
     if(page!="main") {
-        key(page) { Insights(d,page) { page="main" } }
+        key(page) { Insights(d,page,{ page="sessions" }) { page="main" } }
         return
     }
     Page { MainPerformance(d,game) { page=it } }
@@ -89,7 +89,7 @@ import kotlin.math.*
     Heading("Performance")
     UnitCard {
         Entry(R.drawable.ic_game,if(game!=null) "Recording · "+duration(game.elapsed) else "Gaming sessions",
-            if(game!=null) "Review live readings or stop" else "Record battery, heat, RAM and CPU clocks",Mint) { open("sessions") }
+            if(game!=null) "Review live readings or stop" else if(DeviceGate.canConnect) "GPU history, heat and game comparisons" else "Record battery, heat, RAM and CPU clocks",Mint) { open("sessions") }
         HorizontalDivider(color=Line)
         Entry(R.drawable.ic_pulse,"Live CPU & thermal history","Device load, core activity and temperature",Sky) { open("live") }
         if(DeviceGate.canConnect) {
@@ -107,7 +107,14 @@ import kotlin.math.*
         TitleIcon(R.drawable.ic_chart,"Driver details",Lime)
         Metric("Renderer",renderer ?: "Checking")
         Metric("Refresh rate",hz?.let { "${num(it)} Hz" } ?: "Unknown")
-        Metric("GPU clock",sensors?.gpuText ?: if(DeviceGate.canConnect) "Unchecked" else "Restricted")
+        Metric("Direct GPU clock",sensors?.gpuText ?: if(DeviceGate.canConnect) "Unchecked" else "Restricted")
+        if(DeviceGate.canConnect) {
+            val trace=vm.diagnostics.trace.live()
+            val clock=trace?.changes?.firstOrNull { it.id==0 }
+            Entry(R.drawable.ic_chart,"GPU frequency trace",
+                if(clock!=null) "Last change · ${mhz(clock.latest)} · ${whenLocal(trace.at)}" else
+                    "Check frequency changes with Perfetto",Mint) { open("gpu") }
+        }
         Metric("KGSL busy",sensors?.busyState ?: "Unchecked")
         if(sensors?.busy!=null) Note("Driver busy interval at ${whenLocal(sensors.at)}. This is a device snapshot.")
         if(sensors?.best==null) Note("A restricted clock does not prevent frame and shader timing.",Sky)
