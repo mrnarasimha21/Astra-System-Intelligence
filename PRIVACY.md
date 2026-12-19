@@ -1,6 +1,6 @@
 # Privacy and controls
 
-Astra has no internet or network-state permissions. The core runs on the phone. On-device privacy settings, Usage Access and Shizuku are independent controls.
+Astra uses Android’s Internet permission for optional security features. It has no network-state permission. Android grants Internet access to the whole application. The separation of network code from hardware diagnostics is implemented in code, not through separate Android identities. On-device privacy settings, Usage Access and Shizuku are independent controls.
 
 - **Permission audit** reads declared and granted permissions of apps visible to Android’s package manager. Astra never opens the microphone or camera. A grant can be subject to limits such as while-in-use access.
 - **Usage Access** is optional. The Activity view reads Android activity events. Game review and Battery trends can also use this access on demand for matching game launches and screen transitions. It retains up to 150 matching transitions in memory and does not add them to command logs or backups. Close the page or revoke access under Android's special app access settings. Gaps in the OS history are possible.
@@ -19,4 +19,31 @@ Astra has no internet or network-state permissions. The core runs on the phone. 
 
 - Saving a permission baseline keeps package names, known sensitive grant categories and available update timestamps. Erase in Permissions. Storage growth saves a date, byte total and count only. Forget totals in shared scan results.
 - Battery tests also store available uptime and charge counter endpoints. Clearing test history removes completed endpoints. Session CSV copying uses the Android clipboard.
-- The link inspector accepts plain text, does not fetch URLs and does not write a URL history. Android, the sharing app, the keyboard or clipboard may retain input. The imported domain list is kept in app preferences until replaced or erased. The optional external scanner follows its own privacy policy. Astra passes no link to the scanner.
+- The link inspector accepts plain text, never automatically visits shared links and does not write a URL history. Android, the sharing app, the keyboard or clipboard may retain input. The imported domain list is kept in app preferences until replaced or erased. The optional external scanner follows its own privacy policy. Astra passes no link to the scanner.
+
+## Online features in Alpha 15
+
+No sign-in, telemetry or advertising. All online requests reveal your public IP to the destination or its network provider. There is no automatic URL submission, cloud backup, contact import, SMS access or background clipboard reading. A third-party keyboard, file provider, browser or scanner can have its own network access.
+
+| Action | Destination and data |
+| --- | --- |
+| Paste or share a message, preview UPI, decode a QR image | Local processing. Input may already be visible to the sharing or input app. |
+| Check domain online | Cloudflare security DNS over HTTPS receives the hostname as a DNS question. No URL path or query. |
+| Review HTTPS and redirect | Same DNS check, then one direct TLS connection and HEAD request to the validated public IPv4 address with the host and simple path. The site can log this visit. Never use a personal or single-use link. |
+| Domain registration | Verisign receives the last two labels for supported .com and .net queries over HTTPS. |
+| Download list | phish.co.za receives a request for the public active-domain list. No inspected URL is included. After opt-in, opening Shield may refresh the list once per day. |
+| Review a download | Astra streams the selected local file to compute SHA-256. A standalone APK may be copied to the private cache and deleted in a finally block. An interrupted process can leave a cache file. Clear cache in Android if needed. |
+| External file report | After confirmation, the browser opens VirusTotal with the SHA-256. A digest may identify a specific file. No APK, file bytes or filenames are uploaded by Astra. |
+| DNS filter | The local VPN sends an example.com startup check and unblocked supported DNS questions to Cloudflare. Domains can reveal browsing activity. Astra excludes its own traffic to avoid loops. It stores only counters in memory. It creates no DNS history or packet capture files. |
+| Network activity | Reads Android device-wide byte counters on the foreground DNS page. No remote speed test. |
+
+The downloaded list stores an update timestamp and sorted 64-bit SHA-256 prefixes of domain names in an app-private index. Prefix collisions and erroneous reports are possible. Personal rules are stored as readable names. Remove both lists separately in Shield → Lists. Stop the filter before switching to another VPN. Local diagnostics work if all online features are left unused. To keep the previous manifest without Internet permission, remain on Alpha 11.
+
+### Sources and notices
+
+- [Cloudflare malware filtering](https://developers.cloudflare.com/1.1.1.1/setup/) and [resolver privacy](https://developers.cloudflare.com/1.1.1.1/privacy/public-dns-resolver/)
+- [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database) and [MIT notice](app/src/main/assets/licenses/Phishing.Database-LICENSE.txt)
+- [Verisign RDAP](https://www.verisign.com/news-insights/registration-data-access-protocol/help/) and [VirusTotal](https://www.virustotal.com/)
+- [ZXing Core](https://github.com/zxing/zxing) 3.5.4, [Apache 2.0](app/src/main/assets/licenses/Apache-2.0.txt) and [NOTICE](app/src/main/assets/licenses/ZXing-NOTICE.txt)
+
+The signing key is outside the project. No private hardware reports, lists, test feeds or APKs are shipped in source control.

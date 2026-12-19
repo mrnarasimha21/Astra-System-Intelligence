@@ -51,7 +51,7 @@ import kotlin.math.*
         Note("API availability does not guarantee a working sensor. Usage history requires an optional grant in Apps. No device administrator is required.")
         Action("Copy compatibility report") {
             val report=buildString {
-                appendLine("Astra 2.0.0-alpha11")
+                appendLine("Astra 2.0.0-alpha15")
                 appendLine("${p.manufacturer} ${p.model} · API ${p.sdk} · ${Build.HARDWARE}")
                 appendLine("Renderer · ${gpu ?: "Unknown"}")
                 matrix.forEach { appendLine("${it.name} · ${it.status}") }

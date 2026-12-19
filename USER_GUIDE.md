@@ -1,19 +1,48 @@
 # Astra System Intelligence
 
-**Astra 2.0 alpha 11** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
+**Astra 2.0 alpha 15** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
 
 ## Updating from Astra 1.0.x or an earlier signed 2.0 alpha
 
-Tap **Astra-2.0.0-alpha11.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
+Tap **Astra-2.0.0-alpha15.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
 
+
+## Alpha 12–15 · Astra Shield
+
+The middle tab opens **Shield**. Existing system tools are at the top right or under **Home → Tools & recovery**. The bottom **Files** tab is the storage cleaner. **Shield → Files** examines individual downloads.
+
+### Links, messages and QR images
+
+Share plain text to Astra or paste one full web address, a payment URI or a message under **Shield → Links**. A message can contain several links. Select one to inspect. Try the sample bank message and UPI payment without contacting any website.
+
+- **QR image** reads one selected image locally, up to 12 MiB. Crop the code and keep a border around it. **QR camera** requires a separate compatible scanner. No camera permission is necessary in Astra.
+- The local report highlights the destination, account or credential tricks, hidden characters, selected brand lookalikes, installer downloads, common scam wording, shortened links and suspicious payment fields. These are fallible indicators. Verify the destination through an independent trusted channel.
+- A UPI payment preview displays the requested amount, label and payment address. No payment can be made from Astra. The payee name is a claim from the link.
+- Try https://example.org/demo.apk?utm_source=test&keep=1 and check the installer warning and the cleaned copy. Personal data can remain in the path or other parameters.
+- **Check domain online** asks Cloudflare's malware-filtering resolver for an IPv4 answer. A blocking address is a reason to avoid the link. An ordinary answer, an error or no answer cannot certify a website.
+- **Review HTTPS & redirect** contacts the named site after explicit confirmation. Use only on public, non-sensitive links. It makes one HEAD request. It checks the certificate with platform trust and displays TLS, the HTTP response, HSTS presence and any readable redirect. Choose **Inspect next link locally** to review the destination without visiting it. Credentials, direct IPs, custom ports, query strings, fragments, non-ASCII hostnames and complex paths are excluded from direct visits. A server can reject HEAD or behave differently for a real browser.
+- **Look up registration** uses the Verisign registry for .com and .net. Domain age does not imply ownership or safety.
+
+### Download inspector
+
+Select a file in **Shield → Files**. Compare the SHA-256 with a digest obtained independently from the publisher. APK inspection uses an app-private temporary file up to 384 MiB and preserves a 100 MiB free-space margin. It reports package information, selected requested permissions and the signing certificate identity Android supplies. If an installed package is visible, Astra compares current signers. Key rotation or a different distributor can change the signer. A match cannot rule out malicious behavior. Split archives support hashing only. The external report sends a digest to VirusTotal through your browser if you agree. No file is sent by Astra.
+
+### Domain lists and DNS filter
+
+1. **Shield → Lists** can download the active domains feed from Phishing.Database, erase it or add personal rules. Automatic refresh is off initially. If enabled, opening Shield triggers a refresh when at least 24 hours have passed since the last attempt. Stay on the Shield screen until it finishes.
+2. Personal rules cover the exact hostname and subdomains. Import a UTF-8 text file up to 512 KiB with one domain per line, at most 10,000 entries. Type or tap a rule to remove it. Downloaded entries are exact-only. They can become stale and can flag legitimate websites.
+3. **Shield → DNS → Set up DNS filter** asks for a visible notification and Android VPN approval. Starting replaces another VPN. Do not enable it if you depend on a corporate VPN, an always-on VPN or lockdown mode. The local interface only routes DNS to one synthetic resolver. It provides neither IP masking nor a general traffic firewall.
+4. Astra checks DNS connectivity with example.com before activating. Personal and downloaded matches are answered locally. Other supported queries go to Cloudflare over HTTPS. Counters have no domain log. Check the counts while browsing normally. Browser-specific DNS, Private DNS, direct IPs and caches can bypass the filter. Local network names, DNS over TCP or oversized answers can fail. Disable the filter if apps lose connectivity. It stops after repeated upstream errors.
+5. Tap **Stop DNS filter** or use **Stop** on the notification. Android Settings → VPN also lets you disconnect. Restart manually after a reboot. Network activity uses Android's aggregate counters every two seconds while this page is active and creates no test traffic.
+
+Read [Privacy](PRIVACY.md) before using online features. All of these features are independent of Shizuku.
 
 ## Alpha 07 through 11
 
 - **Perf → Gaming sessions**. Enable GPU history, then Faster GPU captures. On successful reads the first five minutes target one trace every six seconds. Missing events, locks or failures return to normal pacing. Compare timed coverage against the same scene in normal mode. A quiet clock may leave few intervals even with frequent captures. Stop if the phone becomes hot. Choose the HUD position, size and opacity before recording. Expand a saved session to select CPU or GPU, review recent capture timestamps, copy a CSV without package names or check matching game launches using optional Usage Access.
 - **Battery → Battery trends**. Complete a ten-minute or longer charging test with at least a 20-point rise. The median uses up to five qualifying counter estimates. Three or more within 10% of their median earn the consistency label. A repeatable scale can still be inaccurate. A standby test compares elapsed time with uptime when the boot count is available. The latest valid test can also show approximate screen time from paired screen state events.
 - **Apps → Privacy & activity**. Use Sensors to compare location, microphone and camera records. In Permissions, save a baseline, change a test app permission in Android Settings and reopen Permissions. Compare grants and updates before replacing or erasing the baseline. Names missing from a later scan may simply be hidden.
-- **Storage → Scan shared storage**. Save totals below the scan results. Repeat after adding files to see indexed growth. Review Download or Downloads files modified at least 90 days ago and files with partial download extensions. Results can overlap. Check each file before confirming removal.
-- **Home → Link inspector**. Try https://example.org/demo.apk?utm_source=test&keep=1 and confirm the installer warning. Copy the cleaned address to check that keep=1 survives. Import a local text file with example.org on one line to flag it and its subdomains. Erase the list afterward. A positive match warns inside this screen only. No background blocking or checking of browser traffic occurs. A compatible external QR app is optional. Paste a decoded URL if the scanner is unavailable.
+- **Files → Scan shared storage**. Save totals below the scan results. Repeat after adding files to see indexed growth. Review Download or Downloads files modified at least 90 days ago and files with partial download extensions. Results can overlap. Check each file before confirming removal.
 ## Alpha 6
 
 ### Record and compare a game
@@ -46,7 +75,7 @@ The service stops after about two hours of awake operation or on request. It hol
 
 ## Earlier features
 
-**Storage → Set up shared scan** opens All Files Access settings on Android 11+. This optional permission grants broad shared-storage read and write access. You can skip it and use the media or picker options. If enabled, return and tap **Scan shared storage**. This reads up to 50,000 indexed entries with a MIME type, largest first. Android can omit files. It includes indexed shared chat media, documents, PDFs, APKs and archives. Private app directories are excluded. You can revoke access from Android’s special app access settings.
+**Files → Set up shared scan** opens All Files Access settings on Android 11+. This optional permission grants broad shared-storage read and write access. You can skip it and use the media or picker options. If enabled, return and tap **Scan shared storage**. This reads up to 50,000 indexed entries with a MIME type, largest first. Android can omit files. It includes indexed shared chat media, documents, PDFs, APKs and archives. Private app directories are excluded. You can revoke access from Android’s special app access settings.
 
 Choose 10, 50, 100 or 500 MiB to adjust the large file list without rescanning. Tap one of the four largest folders to review its files. The chart counts direct contents by relative folder across scanned volumes. Scan details show exclusion counts by reason. If Android declines a trash request for a document, use Pick files and review carefully before any permanent deletion.
 
@@ -58,7 +87,7 @@ Android may round or merge events, omit system uses, or restrict access. A missi
 
 **Home** puts charge, temperature, voltage, free memory and storage together. Tap the battery panel or the top battery icon to open the battery dashboard. The Storage tab is also available through Tools.
 
-**Storage → Scan photos & videos** reads accessible local media on Android 11 or newer. Allow photo and video access only if you want that scan. Android 14 users can limit access to selected items. The scan uses indexed media on shared volumes, with a cap of 15,000 entries per type. A folder scan or file selection replaces the previous result. On older devices use the document pickers.
+**Files → Scan photos & videos** reads accessible local media on Android 11 or newer. Allow photo and video access only if you want that scan. Android 14 users can limit access to selected items. The scan uses indexed media on shared volumes, with a cap of 15,000 entries per type. A folder scan or file selection replaces the previous result. On older devices use the document pickers.
 
 - Large files start at 50 MiB by default. Screenshots are image candidates identified by path or filename. Categories can overlap, so do not add the totals.
 - Astra checks same-size candidates automatically and verifies complete SHA-256 hashes, reading up to 2 GiB per batch. Tap Continue duplicate check after stopping a comparison or reaching the batch limit. Files over 2 GiB are skipped for hashing. Leaving Storage, recreating the screen or starting a new scan clears the in-memory comparison. Empty files are excluded. The copy total counts the size of extra copies. At least one item per known group must stay unselected.
@@ -136,11 +165,11 @@ Astra keeps `backup_snapshot.json` in private app storage. The first read of a m
 
 Fixed mode recovery requests off. Game Mode recovery requests Standard. Optional ART recovery requests speed-profile. There is no portable snapshot of those original states. Display and overlay recovery re-read stored values. Manual recovery copies include all pending items, including ART. Commands for Termux expect your authorized Shizuku rish shell. Review commands before running them. Outside edits bypass Astra's log and leave its backup intact. Do not clear data or uninstall until changes are restored.
 
-The permission check in Gradle rejects both network permissions in merged manifests. There are no runtime HTTP clients, telemetry, ads, account or location permissions. All Files Access is optional. The APK declares notification and foreground service permissions for gaming sessions, optional media read permissions, optional Usage Access, the Shizuku permission and an app-private AndroidX signature permission. Results remain on the device. The command log is bounded to the newest 200 entries or about 175,000 characters, with raw private reports omitted for the new process and battery views. Battery history retains 40 completed tests. Copying information sends it to your phone's clipboard, where you decide how to share it. No private signing key is supplied.
+The online build uses Internet permission and a foreground service for the optional DNS filter. There are no analytics, ads, account or location permissions. All Files Access is optional. The APK declares notification and foreground service permissions for gaming sessions, optional media read permissions, optional Usage Access, the Shizuku permission and an app-private AndroidX signature permission. Device diagnostics remain local. The command log is bounded to the newest 200 entries or about 175,000 characters, with raw private reports omitted for the new process and battery views. Battery history retains 40 completed tests. Copying information sends it to your phone's clipboard, where you decide how to share it. No private signing key is supplied.
 
 ## Rebuild
 
-Use JDK 17, Android SDK Platform 35 and Android SDK Build Tools 34.0.0 or the matching version chosen by AGP 8.7.3. The project includes the Gradle 8.9 wrapper and its distribution checksum. Set ANDROID_HOME or configure local.properties as usual. Dependencies must be available to the build machine on the first sync. The installed app works offline.
+Use JDK 17, Android SDK Platform 35 and Android SDK Build Tools 34.0.0 or the matching version chosen by AGP 8.7.3. The project includes the Gradle 8.9 wrapper and its distribution checksum. Set ANDROID_HOME or configure local.properties as usual. Dependencies must be available to the build machine on the first sync. Local features also work offline.
 
 ```sh
 ./gradlew :core:test :app:testDebugUnitTest lintDebug assembleDebug

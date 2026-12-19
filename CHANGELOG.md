@@ -1,5 +1,14 @@
 # Changes
 
+## 2.0.0-alpha15
+
+One in-place update from Alpha 11, version code 17. Adds Android Internet permission. All outbound checks are optional.
+
+- Alpha 12 adds a layered dark theme, central Shield tab, online hostname checks, explicit HTTPS previews and .com/.net registry dates.
+- Alpha 13 adds local QR image decoding, scam-message hints, payment review, active phishing list downloads and personal domain rules.
+- Alpha 14 adds a local download inspector, hash comparison, APK permission and signer views, and an optional external hash report.
+- Alpha 15 adds an opt-in DNS-only VPN, session counters and aggregate device network graphs. App diagnostics and Realme controls remain available offline.
+
 ## 2.0.0-alpha11
 
 One signed update combines the following changes over Alpha 06.

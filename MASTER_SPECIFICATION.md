@@ -2,6 +2,8 @@
 ## Scope
 Kotlin Android app, proposed min SDK 26, Compose UI, offline-first. Realme 7 Pro / Snapdragon 720G / Adreno 618 / Android 12 first; adaptive support for other OEMs and SoCs. No APK size cap. No root, unlock or reset. Optional Shizuku, special permissions and user-approved device policy features; no promise of persistent shell access after reboot.
 ## Module backlog
+
+Alpha 15 implements a subset, including an opt-in DNS filter and download review. See CHANGELOG.md for shipped features. Full per-app firewalling, automated device policy and anomaly diagnosis remain future work.
 1. Overview, capability scanner, device identification, OEM profiles.
 2. CPU, GPU, RAM, swap, storage, thermal, sensors, radio, hardware aging.
 3. Battery health, current validation, charge counter, charging, standby, deep sleep and wake-lock diagnostics.

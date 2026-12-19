@@ -28,14 +28,14 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-val Ink=Color(0xFF0A0C14)
-val Panel=Color(0xFF151925)
-val Panel2=Color(0xFF23293B)
-val Line=Color(0xFF32394D)
-val Mint=Color(0xFF80EFCE)
+val Ink=Color(0xFF090E1A)
+val Panel=Color(0xFF131A29)
+val Panel2=Color(0xFF212D45)
+val Line=Color(0xFF303D56)
+val Mint=Color(0xFF7BF2D3)
 val Lime=Color(0xFFC1F282)
 val Sky=Color(0xFFADBCFF)
-val Muted=Color(0xFFA8B3CA)
+val Muted=Color(0xFFB1BFD5)
 val White=Color(0xFFF5F6FC)
 val Amber=Color(0xFFFFCF79)
 val Red=Color(0xFFFF9590)
@@ -76,7 +76,10 @@ fun fmtRate(n:Double) = (if(n>0) "+" else "") + num(n,2) + " pp/h"
     Text(text,fontSize=13.sp,color=color,lineHeight=19.sp)
 }
 @Composable fun UnitCard(modifier:Modifier=Modifier, color:Color=Panel, content:@Composable ColumnScope.()->Unit) {
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(23.dp)).border(1.dp,White.copy(.055f),RoundedCornerShape(23.dp)).background(Brush.linearGradient(listOf(color.copy(red=(color.red+.019f).coerceAtMost(1f)),color))).padding(17.dp),
+    val shape=RoundedCornerShape(24.dp)
+    val edge=Brush.linearGradient(listOf(Sky.copy(.2f),White.copy(.035f),Mint.copy(.09f)))
+    val surface=Brush.linearGradient(listOf(lerp(color,Sky,.054f),color,lerp(color,Mint,.017f)))
+    Column(modifier.fillMaxWidth().clip(shape).background(surface).border(1.dp,edge,shape).padding(17.dp),
         verticalArrangement=Arrangement.spacedBy(11.dp),content=content)
 }
 @Composable fun TitleIcon(icon:Int,title:String, tint:Color=Mint) {

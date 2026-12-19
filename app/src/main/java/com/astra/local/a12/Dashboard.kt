@@ -45,7 +45,7 @@ import kotlin.math.*
         else -> "Device overview"
     }
     Overview(d,h,profile)
-    UnitCard { Entry(R.drawable.ic_link,"Link inspector","Check a website or download offline",Sky) { d.nav(Tab.LINK) } }
+    Eyebrow("Device controls")
     if(h?.hot==true) UnitCard(color=Color(0xFF362D25)) {
         TitleIcon(R.drawable.ic_temp,"Reduce load",Amber)
         Note("Thermal status is ${h.thermalName.lowercase()}. Pause heavy tasks and let the phone cool. Fixed mode can increase heat.",Amber)
@@ -56,6 +56,8 @@ import kotlin.math.*
     }
     if(h?.lowMemory==true) Note("Android reports low memory.",Amber)
     UnitCard {
+        Entry(R.drawable.ic_tool,"Tools & recovery","Shizuku access, sensor diagnostics and backups",Sky) { d.nav(Tab.TOOLS) }
+        HorizontalDivider(color=Line)
         val current=tests.running
         val recent=tests.past.firstOrNull()
         Entry(R.drawable.ic_moon,if(current==null) "Battery tests" else "${current.kind.label} test in progress",

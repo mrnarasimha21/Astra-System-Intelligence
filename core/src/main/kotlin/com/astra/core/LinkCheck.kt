@@ -45,7 +45,7 @@ object LinkCheck {
                 add("Internationalized host. Check the ASCII spelling for lookalikes.")
             if('.' !in host && !ipv6) add("Local or single-label host")
             if(port!=-1 && port!=(if(scheme=="https") 443 else 80)) add("Unusual port $port")
-            if(blocked.isNotEmpty() && host.split('.').indices.any { host.split('.').drop(it).joinToString(".") in blocked })
+            if(ShieldPolicy.matches(host,blocked))
                 add("Matches your local blocklist")
             if(short.any { host==it || host.endsWith(".$it") }) add("Short link hides the destination")
             if(host.count { it=='.' }>=4) add("Many subdomains can obscure the destination")

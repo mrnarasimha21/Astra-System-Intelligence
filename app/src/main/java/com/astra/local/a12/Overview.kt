@@ -34,7 +34,7 @@ import kotlin.math.*
     val battery=h?.percent
     val color=if((battery ?: 100)<20) Amber else Mint
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(29.dp)).background(
-        Brush.linearGradient(listOf(Color(0xff1E3D41),Color(0xff18263A),Color(0xff202344))))
+        Brush.linearGradient(listOf(Color(0xff18504F),Color(0xff132e40),Color(0xff332c5c))))
         .clickable { d.nav(Tab.BATTERY) }) {
         Canvas(Modifier.matchParentSize()) {
             val center=Offset(size.width*.94f,size.height*.2f)
@@ -49,6 +49,7 @@ import kotlin.math.*
             }
             Canvas(Modifier.size(112.dp)) {
                 val c=center
+                drawCircle(Brush.radialGradient(listOf(color.copy(.21f),Color.Transparent),c,size.minDimension/2),size.minDimension/2,c)
                 val r=size.minDimension*.43f
                 for(i in 0 until 60) {
                     val a=(i*6-90)*PI/180
@@ -77,17 +78,18 @@ import kotlin.math.*
         QuickTile(Modifier.weight(1f),R.drawable.ic_storage,"Storage",disk?.let { Formatter.formatShortFileSize(ctx,it.free) } ?: "—",
             "Free · Scan files",disk?.let { 1-it.fraction } ?: 0f,Mint) { d.nav(Tab.STORAGE) }
     }
+    ShieldBanner(compact=true) { d.nav(Tab.LINK) }
     UnitCard {
         Entry(R.drawable.ic_chart,"GPU & performance",gpu?.renderer ?: "View graphics and frame times",Sky) { d.nav(Tab.PERFORMANCE) }
         androidx.compose.material3.HorizontalDivider(color=Line)
-        Entry(R.drawable.ic_shield,"Privacy & apps","Microphone, camera and activity",Mint) { d.nav(Tab.APPS) }
+        Entry(R.drawable.ic_shield,"Privacy & apps","Mic, camera, location and app activity",Mint) { d.nav(Tab.APPS) }
     }
-    Eyebrow("Device controls")
+
 }
 
 @Composable private fun QuickTile(modifier:Modifier,icon:Int,title:String,value:String,caption:String,
                                   fraction:Float,tone:Color,go:()->Unit) {
-    Column(modifier.clip(RoundedCornerShape(23.dp)).background(Panel).clickable(onClick=go).padding(15.dp),
+    Column(modifier.clip(RoundedCornerShape(23.dp)).background(Brush.linearGradient(listOf(Panel2,Panel))).border(1.dp,tone.copy(.18f),RoundedCornerShape(23.dp)).clickable(onClick=go).padding(15.dp),
         verticalArrangement=Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             Glyph(icon,tone,17)

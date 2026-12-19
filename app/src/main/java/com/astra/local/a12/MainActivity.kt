@@ -46,10 +46,11 @@ class MainActivity: ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { vm.watch() }
         }
+        val dnsPage=intent.action==ShieldService.PAGE
         val incoming=if(intent.action==Intent.ACTION_SEND) runCatching { intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.length<=8192 } }.getOrNull() else null
         if(intent.action==Intent.ACTION_SEND) setIntent(Intent(this,MainActivity::class.java))
         setContent { MaterialTheme(colorScheme = Colors) {
-            AstraApp(vm,::copy,::open,incoming)
+            AstraApp(vm,::copy,::open,incoming,dnsPage)
         } }
     }
     override fun onStart() {
@@ -83,8 +84,8 @@ class MainActivity: ComponentActivity() {
 }
 
 enum class Tab(val title:String,val icon:Int) {
-    LINK("Links",R.drawable.ic_link), HOME("Home",R.drawable.ic_overview), BATTERY("Battery",R.drawable.ic_cell),
-    PERFORMANCE("Perf",R.drawable.ic_pulse), STORAGE("Storage",R.drawable.ic_storage), PROFILES("Profiles",R.drawable.ic_sliders), APPS("Apps",R.drawable.ic_apps), TOOLS("Tools",R.drawable.ic_tool)
+    LINK("Shield",R.drawable.ic_shield), HOME("Home",R.drawable.ic_overview), BATTERY("Battery",R.drawable.ic_cell),
+    PERFORMANCE("Perf",R.drawable.ic_pulse), STORAGE("Files",R.drawable.ic_storage), PROFILES("Profiles",R.drawable.ic_sliders), APPS("Apps",R.drawable.ic_apps), TOOLS("Tools",R.drawable.ic_tool)
 }
 
 @Composable fun <T> StateFlow<T>.live() = collectAsStateWithLifecycle().value
@@ -92,10 +93,11 @@ class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Uni
     @Composable fun ready() = vm.status.live()=="Connected" && vm.confirmed.live() && !vm.busy.live()
 }
 
-@Composable fun AstraApp(vm:MainViewModel, copy:(String)->Unit, open:(String)->Unit,shared:String?=null) {
-    var tab by rememberSaveable { mutableStateOf(if(shared==null) Tab.HOME else Tab.LINK) }
+@Composable fun AstraApp(vm:MainViewModel, copy:(String)->Unit, open:(String)->Unit,shared:String?=null,dnsPage:Boolean=false) {
+    var tab by rememberSaveable { mutableStateOf(if(shared==null && !dnsPage) Tab.HOME else Tab.LINK) }
+    var initialDns by remember { mutableStateOf(dnsPage) }
     var initialLink by remember { mutableStateOf(shared) }
-    LaunchedEffect(tab) { if(tab!=Tab.LINK) initialLink=null }
+    LaunchedEffect(tab) { if(tab!=Tab.LINK) { initialLink=null; initialDns=false } }
     val desk = remember(vm) { Desk(vm,copy,open) { tab = it } }
     val status = vm.status.live()
     val working = vm.working.live()
@@ -111,17 +113,18 @@ class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Uni
     Scaffold(containerColor = Ink,
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
-            Column(Modifier.fillMaxWidth().background(Color(0xff101420))) {
+            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xff151d30),Color(0xff0d1120))))) {
                 HorizontalDivider(color=Line)
                 Row(Modifier.fillMaxWidth().padding(vertical=6.dp), verticalAlignment=Alignment.CenterVertically) {
-                    Tab.entries.filterNot { it==Tab.LINK || it==Tab.PROFILES || it==Tab.BATTERY }.forEach { t ->
-                        val selected=tab==t || (tab==Tab.PROFILES && t==Tab.TOOLS) || (tab==Tab.BATTERY && t==Tab.HOME)
-                        val color=if(selected) White else Muted
+                    listOf(Tab.HOME,Tab.PERFORMANCE,Tab.LINK,Tab.STORAGE,Tab.APPS).forEach { t ->
+                        val selected=tab==t || (tab==Tab.BATTERY && t==Tab.HOME)
+                        val activeColor=if(t==Tab.LINK) Aqua else Mint
+                        val color=if(selected) activeColor else Muted
                         Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
                             .clickable { tab=t }.padding(vertical=6.dp), horizontalAlignment=Alignment.CenterHorizontally) {
                             Box(Modifier.size(50.dp,31.dp).clip(CircleShape)
-                                .background(if(selected) Mint else Color.Transparent), contentAlignment=Alignment.Center) {
-                                Glyph(t.icon,if(selected) Ink else color,20)
+                                .background(if(selected) activeColor else if(t==Tab.LINK) Aqua.copy(.12f) else Color.Transparent), contentAlignment=Alignment.Center) {
+                                Glyph(t.icon,if(selected) Ink else if(t==Tab.LINK) Aqua else color,20)
                             }
                             Text(t.title,fontSize=11.sp,lineHeight=16.sp,color=color,fontWeight=FontWeight.Medium)
                         }
@@ -130,7 +133,7 @@ class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Uni
             }
         }
     ) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets)) {
+        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xff10182c),Ink,Ink))).padding(insets)) {
             Row(Modifier.fillMaxWidth().padding(horizontal=17.dp,vertical=8.dp),
                 verticalAlignment=Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.brand),null,Modifier.size(33.dp).graphicsLayer { scaleX=1.62f; scaleY=1.62f },tint=Color.Unspecified)
@@ -148,6 +151,7 @@ class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Uni
                 Row(Modifier.clip(CircleShape).clickable { tab=Tab.TOOLS }.background(Panel).border(1.dp,Line,CircleShape)
                     .padding(horizontal=12.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically,
                     horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                    Glyph(R.drawable.ic_tool,if(tab==Tab.TOOLS) Mint else Sky,16)
                     Box(Modifier.size(7.dp).background(if(label=="Shizuku") Mint else Amber,CircleShape))
                     Text(label, fontSize=12.sp,lineHeight=16.sp,fontWeight=FontWeight.Medium)
                 }
@@ -159,7 +163,7 @@ class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Uni
             Box(Modifier.weight(1f)) {
                 key(tab) {
                     when(tab) {
-                        Tab.LINK -> LinkInspector(desk,initialLink) { initialLink=null }
+                        Tab.LINK -> LinkInspector(desk,initialLink,initialDns) { initialLink=null }
                         Tab.HOME -> Home(desk)
                         Tab.BATTERY -> BatteryScreen(desk)
                         Tab.STORAGE -> CleanerScreen(desk)
