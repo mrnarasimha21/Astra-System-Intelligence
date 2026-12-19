@@ -129,6 +129,7 @@ import androidx.activity.compose.BackHandler
         if(DeviceGate.canConnect && app.canStop) Action("Force-stop this app",ready) { prompt="stop" }
         else Note("Protected from direct force-stop.",Lime)
     }
+    AppFootprint(d,p)
     if(!DeviceGate.canConnect) return@Page
     NeedsAccess(d)
     UnitCard {

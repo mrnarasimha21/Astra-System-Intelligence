@@ -1,5 +1,14 @@
 # Changes
 
+## 2.0.0-alpha16
+
+Version code 18. The update retains the Alpha 15 permissions and signing identity.
+
+- Split Performance into CPU test, GPU test and Sessions. Added a cancellable five-round CPU benchmark with single-worker and multi-worker throughput.
+- Added current storage and Wi-Fi/mobile byte reports for a selected visible app with Usage Access.
+- Added Device health with a reference reading, a 192-check timeline, recent pattern warnings, local CSV copying, sensor inventory and Astra process exit history.
+- Added opt-in Android scheduled checks, local warning notifications, validated threshold presets and a combined control to pause Astra background work.
+
 ## 2.0.0-alpha15
 
 One in-place update from Alpha 11, version code 17. Adds Android Internet permission. All outbound checks are optional.

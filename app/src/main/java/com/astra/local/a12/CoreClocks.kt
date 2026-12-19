@@ -38,7 +38,7 @@ internal fun readClocks(count:Int)=List(count) { index ->
     }
     UnitCard {
         TitleIcon(R.drawable.ic_pulse,"CPU clock history",Lime)
-        Note("Sample reported CPU frequencies every 2 seconds for up to a minute. Cores can share a clock. Sampling stops when you leave Perf or start a graphics test.")
+        Note("Sample reported CPU frequencies every 2 seconds for up to a minute. Cores can share a clock. Sampling stops when you change tabs or start the CPU test.")
         val peak=history.flatten().filterNotNull().maxOrNull()
         if(peak!=null) {
             Metric("Highest observed","$peak MHz",Mint)

@@ -46,11 +46,12 @@ class MainActivity: ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { vm.watch() }
         }
+        val healthPage=intent.action=="com.astra.local.a12.HEALTH"
         val dnsPage=intent.action==ShieldService.PAGE
         val incoming=if(intent.action==Intent.ACTION_SEND) runCatching { intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.length<=8192 } }.getOrNull() else null
         if(intent.action==Intent.ACTION_SEND) setIntent(Intent(this,MainActivity::class.java))
         setContent { MaterialTheme(colorScheme = Colors) {
-            AstraApp(vm,::copy,::open,incoming,dnsPage)
+            AstraApp(vm,::copy,::open,incoming,dnsPage,healthPage)
         } }
     }
     override fun onStart() {
@@ -84,7 +85,7 @@ class MainActivity: ComponentActivity() {
 }
 
 enum class Tab(val title:String,val icon:Int) {
-    LINK("Shield",R.drawable.ic_shield), HOME("Home",R.drawable.ic_overview), BATTERY("Battery",R.drawable.ic_cell),
+    HEALTH("Health",R.drawable.ic_pulse), LINK("Shield",R.drawable.ic_shield), HOME("Home",R.drawable.ic_overview), BATTERY("Battery",R.drawable.ic_cell),
     PERFORMANCE("Perf",R.drawable.ic_pulse), STORAGE("Files",R.drawable.ic_storage), PROFILES("Profiles",R.drawable.ic_sliders), APPS("Apps",R.drawable.ic_apps), TOOLS("Tools",R.drawable.ic_tool)
 }
 
@@ -93,8 +94,8 @@ class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Uni
     @Composable fun ready() = vm.status.live()=="Connected" && vm.confirmed.live() && !vm.busy.live()
 }
 
-@Composable fun AstraApp(vm:MainViewModel, copy:(String)->Unit, open:(String)->Unit,shared:String?=null,dnsPage:Boolean=false) {
-    var tab by rememberSaveable { mutableStateOf(if(shared==null && !dnsPage) Tab.HOME else Tab.LINK) }
+@Composable fun AstraApp(vm:MainViewModel, copy:(String)->Unit, open:(String)->Unit,shared:String?=null,dnsPage:Boolean=false,healthPage:Boolean=false) {
+    var tab by rememberSaveable { mutableStateOf(if(healthPage) Tab.HEALTH else if(shared==null && !dnsPage) Tab.HOME else Tab.LINK) }
     var initialDns by remember { mutableStateOf(dnsPage) }
     var initialLink by remember { mutableStateOf(shared) }
     LaunchedEffect(tab) { if(tab!=Tab.LINK) { initialLink=null; initialDns=false } }
@@ -164,6 +165,7 @@ class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Uni
                 key(tab) {
                     when(tab) {
                         Tab.LINK -> LinkInspector(desk,initialLink,initialDns) { initialLink=null }
+                        Tab.HEALTH -> HealthScreen(desk)
                         Tab.HOME -> Home(desk)
                         Tab.BATTERY -> BatteryScreen(desk)
                         Tab.STORAGE -> CleanerScreen(desk)

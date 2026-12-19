@@ -1,7 +1,7 @@
 # Astra architecture
 App UI -> domain use cases -> capability-aware providers -> Android public APIs / optional Shizuku / user-granted special access.
 Modules expose typed measurements with timestamps, units, provenance, confidence and unsupported reasons. A local persistence layer stores bounded history; analysis is separate from collection. Automation uses allowlisted actions, consent, audit logs and rollback. OEM profiles are versioned and probe-driven. Use least privilege and avoid arbitrary shell execution in automatic rules.
-Planned source modules: app, core, device-profiles, performance, battery, privacy, network, storage, security, intelligence, automation, recovery, tests. Actual Gradle structure will be determined after source migration.
+The app and core Gradle modules group features by responsibility. The test source sets cover Android-independent logic and app policies.
 
 ## Implemented in 2.0 alpha 1
 
@@ -29,3 +29,11 @@ Shield runs in the same Android application as the existing monitor. The Android
 - ArtifactReview calculates SHA-256 with streaming reads and relies on Android to parse bounded, standalone APKs. It does not load code from the APK. QR images are sampled down before decoding with ZXing. All of this works independently of DNS filtering.
 
 DNS handling follows the [Android VPN guide](https://developer.android.com/develop/connectivity/vpn) and [Cloudflare DNS wire format](https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/make-api-requests/). Private DNS, cached results, local names and app-specific protocols can bypass or conflict with this limited filter. Do not use it to enforce mandatory network policy.
+
+## Alpha 16 performance and diagnostics
+
+The Perf selector keeps separate Compose saveable state for CPU test, GPU test and Sessions. CPU work runs on the default coroutine dispatcher. Each one-second round counts completed calculation batches against the monotonic elapsed time, including worker scheduling. Only a five-round run establishes a result for the single vs multi-worker comparison. Pause, cancellation, a heat signal or a delayed sample can interrupt a run. GPU performance uses Android frame metrics, offscreen GL timing and the existing limited Perfetto reader.
+
+AppFootprint reads StorageStatsManager and NetworkStatsManager on the I/O dispatcher. It checks Usage Access before and after the read, narrows data to the selected UID and clears the result when the page stops. No network requests are needed.
+
+HealthJournal stores bounded JSON rows and a separate optional reference in app-private preferences. HealthJob uses an inexact periodic JobScheduler registration with no boot persistence, alarm or Shizuku access. Thresholds are declarative. HealthRules looks at up to 30 earlier checks with the same power and saver flags. The anomaly threshold is the greater of 4.5 median absolute deviations and a minimum difference of 4 °C or 12 percentage points of available RAM. At least eight usable earlier readings are required for the measure in question. Alerts are advisory.

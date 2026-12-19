@@ -19,9 +19,9 @@ An Alpha 5 test on a Realme 7 Pro recorded five GPU 0 events between 267 and 430
 ## Test checklist
 
 1. Open Astra without Shizuku. Verify Battery and Perf, then inspect Tools → Device capabilities.
-2. Record a voice note and take a photo, then refresh Apps → Privacy & activity → Mic & cam with Shizuku. Check the system dashboard for comparison. Test Activity before and after granting Usage Access. Revoke it and confirm the activity page stops presenting its history. Compare microphone grants with Android app info.
+2. Record a voice note and take a photo, then refresh Apps → Privacy & activity → Sensors with Shizuku. Check the system dashboard for comparison. Test Activity before and after granting Usage Access. Revoke it and confirm the activity page stops presenting its history. Compare microphone grants with Android app info.
 3. Compare frame timing runs with the same refresh mode and temperature. Switch away during the test and check that it stops.
 4. Where authorized, check local recovery, command rejection and Shizuku survival across screen lock. Disconnect the service and confirm monitoring still works.
-5. In Storage, scan test screenshots and large videos. Check partial access, cancellation and trash confirmation. Then test a disposable folder with two identical copies and an unrelated file. Check duplicates, cancel one deletion, then delete one test copy and verify both other files remain.
-6. Compare Perf → Measure frame times with and without Shizuku. Check for explicit GPU or full-frame labeling. Confirm no clock or utilization is invented on a restricted driver.
+5. In Files, scan test screenshots and large videos. Check partial access, cancellation and trash confirmation. Then test a disposable folder with two identical copies and an unrelated file. Check duplicates, cancel one deletion, then delete one test copy and verify both other files remain.
+6. Compare Perf → GPU test → Measure frame times with and without Shizuku. Check for explicit GPU or full-frame labeling. Confirm no clock or utilization is invented on a restricted driver.
 7. Record API level, model, feature and expected/observed behavior. Never attach an unreviewed command log.

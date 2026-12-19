@@ -1,6 +1,7 @@
 package com.astra.local.a12
 
 import android.os.Build
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.BackHandler
 import android.os.Environment
@@ -51,7 +52,7 @@ import kotlin.math.*
         Note("API availability does not guarantee a working sensor. Usage history requires an optional grant in Apps. No device administrator is required.")
         Action("Copy compatibility report") {
             val report=buildString {
-                appendLine("Astra 2.0.0-alpha15")
+                appendLine("Astra 2.0.0-alpha16")
                 appendLine("${p.manufacturer} ${p.model} · API ${p.sdk} · ${Build.HARDWARE}")
                 appendLine("Renderer · ${gpu ?: "Unknown"}")
                 matrix.forEach { appendLine("${it.name} · ${it.status}") }
@@ -64,15 +65,30 @@ import kotlin.math.*
 
 @Composable fun PerformanceScreen(d:Desk) {
     var page by rememberSaveable { mutableStateOf("main") }
-    val game=GameJournal.live.live()
+    var panel by rememberSaveable { mutableIntStateOf(0) }
+    val saved=rememberSaveableStateHolder()
     BackHandler(page!="main") { page="main" }
     if(page!="main") {
-        key(page) { Insights(d,page,{ page="sessions" }) { page="main" } }
+        key(page) { Insights(d,page,{ panel=2; page="main" }) { page="main" } }
         return
     }
-    Page { MainPerformance(d,game) { page=it } }
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.padding(horizontal=17.dp,vertical=7.dp)) {
+            Heading("Performance")
+            Spacer(Modifier.height(10.dp))
+            Options(listOf("CPU test","GPU test","Sessions"),panel) { panel=it }
+        }
+        Box(Modifier.weight(1f)) {
+            saved.SaveableStateProvider(panel) {
+                Page {
+                    if(panel==2) GamePanel(d)
+                    else MainPerformance(d,panel, { panel=2 }) { page=it }
+                }
+            }
+        }
+    }
 }
-@Composable private fun MainPerformance(d:Desk,game:GameRun?,open:(String)->Unit) {
+@Composable private fun MainPerformance(d:Desk,panel:Int,sessions:()->Unit,open:(String)->Unit) {
     val vm=d.vm
     val h=vm.hardware.live()
     val usage=vm.currentCpu.live()
@@ -86,67 +102,72 @@ import kotlin.math.*
         }
     }
     LaunchedEffect(Unit) { vm.detectGpu() }
-    Heading("Performance")
-    UnitCard {
-        Entry(R.drawable.ic_game,if(game!=null) "Recording · "+duration(game.elapsed) else "Gaming sessions",
-            if(game!=null) "Review live readings or stop" else if(DeviceGate.canConnect) "GPU history, heat and game comparisons" else "Record battery, heat, RAM and CPU clocks",Mint) { open("sessions") }
-        HorizontalDivider(color=Line)
-        Entry(R.drawable.ic_pulse,"Live CPU & thermal history","Device load, core activity and temperature",Sky) { open("live") }
-        if(DeviceGate.canConnect) {
-            HorizontalDivider(color=Line)
-            Entry(R.drawable.ic_chart,"GPU frequency trace","Perfetto · 5 seconds",Lime) { open("gpu") }
-            HorizontalDivider(color=Line)
-            Entry(R.drawable.ic_apps,"Processes & battery","Background activity and Android estimates",Amber) { open("apps") }
+    if(panel==1) {
+        if(DeviceGate.canConnect) UnitCard {
+            Entry(R.drawable.ic_chart,"GPU frequency trace","Five-second Perfetto capture",Mint) { open("gpu") }
         }
-    }
-    var measuring by remember { mutableStateOf(false) }
-    var rendering by remember { mutableStateOf(false) }
-    FramePanel(vm,hz,measuring,rendering) { measuring=it }
-    GraphicsTest(d,measuring) { rendering=it }
-    UnitCard {
-        TitleIcon(R.drawable.ic_chart,"Driver details",Lime)
-        Metric("Renderer",renderer ?: "Checking")
-        Metric("Refresh rate",hz?.let { "${num(it)} Hz" } ?: "Unknown")
-        Metric("Direct GPU clock",sensors?.gpuText ?: if(DeviceGate.canConnect) "Unchecked" else "Restricted")
-        if(DeviceGate.canConnect) {
-            val trace=vm.diagnostics.trace.live()
-            val clock=trace?.changes?.firstOrNull { it.id==0 }
-            Entry(R.drawable.ic_chart,"GPU frequency trace",
-                if(clock!=null) "Last change · ${mhz(clock.latest)} · ${whenLocal(trace.at)}" else
-                    "Check frequency changes with Perfetto",Mint) { open("gpu") }
-        }
-        Metric("KGSL busy",sensors?.busyState ?: "Unchecked")
-        if(sensors?.busy!=null) Note("Driver busy interval at ${whenLocal(sensors.at)}. This is a device snapshot.")
-        if(sensors?.best==null) Note("A restricted clock does not prevent frame and shader timing.",Sky)
-        val info=vm.graphics.live()
-        if(info!=null) {
-            Metric("Vendor",info.vendor)
-            Metric("GL driver",info.driver)
-            Metric("Shaders",info.shading)
-            Metric("Vulkan advertised",info.vulkan)
-            if(info.texture>0) Metric("Max texture edge","${info.texture} px")
-        }
-        sensors?.let { Note(it.note) }
-        if(d.ready()) Action("Refresh sensor snapshot") { vm.refreshSensors() }
-    }
-    UnitCard {
-        TitleIcon(R.drawable.ic_cpu,"Processor",Sky)
-        Metric("Cores visible to Astra",Runtime.getRuntime().availableProcessors().toString())
-        Metric("Astra CPU",usage?.let { "${num(it)}%" } ?: "Sampling…",Mint)
-        Note("Astra’s own process over the last sample. One busy core equals 100%. Multiple cores can exceed 100%.")
-        if(DeviceGate.canConnect) {
-            Metric("Device CPU",sample?.total?.let { "${num(it)}% · snapshot" } ?: "No snapshot")
-            sample?.let { r ->
-                Note("${whenLocal(r.at)} · ${r.window ?: "Cached Android sample"}")
-                r.rows.take(4).forEach { Metric(it.process.take(32),"${num(it.percent)}%") }
+        var measuring by remember { mutableStateOf(false) }
+        var rendering by remember { mutableStateOf(false) }
+        FramePanel(vm,hz,measuring,rendering) { measuring=it }
+        GraphicsTest(d,measuring) { rendering=it }
+        UnitCard {
+            TitleIcon(R.drawable.ic_chart,"Driver details",Lime)
+            Metric("Renderer",renderer ?: "Checking")
+            Metric("Refresh rate",hz?.let { "${num(it)} Hz" } ?: "Unknown")
+            Metric("Direct GPU clock",sensors?.gpuText ?: if(DeviceGate.canConnect) "Unchecked" else "Restricted")
+            if(DeviceGate.canConnect) {
+                val trace=vm.diagnostics.trace.live()
+                val clock=trace?.changes?.firstOrNull { it.id==0 }
+                Entry(R.drawable.ic_chart,"GPU frequency trace",
+                    if(clock!=null) "Last change · ${mhz(clock.latest)} · ${whenLocal(trace.at)}" else
+                        "Check frequency changes with Perfetto",Mint) { open("gpu") }
             }
-            if(vm.confirmed.live() && vm.status.live()=="Connected") {
-                Action("Read CPU snapshot",d.ready()) { vm.sampleCpu() }
-                Note("Process names are retained in the local command log.")
-            } else Entry(R.drawable.ic_link,"Connect Shizuku","Optional device and process report") { d.nav(Tab.TOOLS) }
-        } else Note("Whole-device CPU usage is unavailable in standalone mode.")
+            Metric("KGSL busy",sensors?.busyState ?: "Unchecked")
+            if(sensors?.busy!=null) Note("Driver busy interval at ${whenLocal(sensors.at)}. This is a device snapshot.")
+            if(sensors?.best==null) Note("A restricted clock does not prevent frame and shader timing.",Sky)
+            val info=vm.graphics.live()
+            if(info!=null) {
+                Metric("Vendor",info.vendor)
+                Metric("GL driver",info.driver)
+                Metric("Shaders",info.shading)
+                Metric("Vulkan advertised",info.vulkan)
+                if(info.texture>0) Metric("Max texture edge","${info.texture} px")
+            }
+            sensors?.let { Note(it.note) }
+            if(d.ready()) Action("Refresh sensor snapshot") { vm.refreshSensors() }
+        }
+    } else {
+        var benchmarking by remember { mutableStateOf(false) }
+        CpuBenchmark(d) { benchmarking=it }
+        UnitCard {
+            Entry(R.drawable.ic_pulse,"Live CPU & thermal history","Device load, core activity and temperature",Sky) { open("live") }
+            if(DeviceGate.canConnect) {
+                HorizontalDivider(color=Line)
+                Entry(R.drawable.ic_apps,"Processes & battery","App activity and Android estimates",Amber) { open("apps") }
+            }
+        }
+        UnitCard {
+            TitleIcon(R.drawable.ic_cpu,"Processor",Sky)
+            Metric("Cores visible to Astra",Runtime.getRuntime().availableProcessors().toString())
+            Metric("Astra CPU",usage?.let { "${num(it)}%" } ?: "Sampling…",Mint)
+            Note("Astra’s own process over the last sample. One busy core equals 100%. Multiple cores can exceed 100%.")
+            if(DeviceGate.canConnect) {
+                Metric("Device CPU",sample?.total?.let { "${num(it)}% · snapshot" } ?: "No snapshot")
+                sample?.let { r ->
+                    Note("${whenLocal(r.at)} · ${r.window ?: "Cached Android sample"}")
+                    r.rows.take(4).forEach { Metric(it.process.take(32),"${num(it.percent)}%") }
+                }
+                if(vm.confirmed.live() && vm.status.live()=="Connected") {
+                    Action("Read CPU snapshot",d.ready()) { vm.sampleCpu() }
+                    Note("Process names are retained in the local command log.")
+                } else Entry(R.drawable.ic_link,"Connect Shizuku","Optional device and process report") { d.nav(Tab.TOOLS) }
+            } else Note("Whole-device CPU usage is unavailable in standalone mode.")
+        }
+        CoreClocks(benchmarking)
     }
-    CoreClocks(measuring || rendering)
+    UnitCard {
+        Entry(R.drawable.ic_game,"Gaming sessions","Compare CPU, GPU, battery and heat over time",Mint,sessions)
+    }
     UnitCard {
         TitleIcon(R.drawable.ic_ram,"Resource pressure")
         Metric("Available RAM",h?.let { "${num(it.available/1073741824.0,2)} GiB" } ?: "—")
@@ -162,7 +183,7 @@ import kotlin.math.*
     val hardware=d.vm.hardware.live()
     val scope=rememberCoroutineScope()
     var running by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf("") }
+    var result by rememberSaveable { mutableStateOf("") }
     var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { job?.cancel() }
     UnitCard {
@@ -170,12 +191,12 @@ import kotlin.math.*
         Note("A 256 × 256 shader test. Draw time includes CPU and driver waits. GPU-only timing appears when supported.")
         Metric("Thermal status",hardware?.thermalName ?: "Unavailable")
         if(hardware?.hot==true) Note("Let the phone cool before testing.",Amber)
-        if(result.isNotEmpty()) Note(result,Mint)
+        if(running) Note("Drawing…",Mint) else if(result.isNotEmpty()) Note(result,Mint)
         Action(if(running) "Stop test" else "Run graphics test",running || (!measuring && hardware?.hot==false)) {
             if(running) job?.cancel() else {
                 running=true
                 rendering(true)
-                result="Drawing…"
+                result=""
                 val initial=hardware?.thermalName
                 job=scope.launch {
                     try {

@@ -56,6 +56,8 @@ import kotlin.math.*
     }
     if(h?.lowMemory==true) Note("Android reports low memory.",Amber)
     UnitCard {
+        Entry(R.drawable.ic_pulse,"Device health","Timeline, baselines and scheduled checks",Aqua) { d.nav(Tab.HEALTH) }
+        HorizontalDivider(color=Line)
         Entry(R.drawable.ic_tool,"Tools & recovery","Shizuku access, sensor diagnostics and backups",Sky) { d.nav(Tab.TOOLS) }
         HorizontalDivider(color=Line)
         val current=tests.running

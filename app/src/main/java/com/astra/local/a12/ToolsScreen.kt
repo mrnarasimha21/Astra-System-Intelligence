@@ -54,6 +54,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
             var disable by remember { mutableStateOf("") }
             var confirm by remember { mutableStateOf(false) }
             Heading("Tools")
+            UnitCard { Entry(R.drawable.ic_pulse,"Device health","Check history, rules and recovery",Aqua) { d.nav(Tab.HEALTH) } }
             UnitCard {
                 Entry(R.drawable.ic_search,"Storage cleaner","Scan photos, videos, screenshots and duplicates",Lime) { d.nav(Tab.STORAGE) }
             }
@@ -126,7 +127,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
                 }
                 Entry(R.drawable.ic_phone,"About phone") {d.open(Settings.ACTION_DEVICE_INFO_SETTINGS)}
                 HorizontalDivider(color=Line)
-                Note("Astra System Intelligence · v2.0.0-alpha15\nDevice readings, backups and command logs stay local. Shield sends information only through the online options you use. Copying moves the selected data to your clipboard. Restore changes before clearing Astra’s data.")
+                Note("Astra System Intelligence · v2.0.0-alpha16\nDevice readings, backups and command logs stay local. Shield sends information only through the online options you use. Copying moves the selected data to your clipboard. Restore changes before clearing Astra’s data.")
             }
             if(confirm) Confirm("Confirm this firmware?","Verify that About device shows a Realme 7 Pro running stock Realme UI 3.0. Shizuku access allows only the controls in this app. No settings change on confirmation.","Confirm",true,{confirm=false}) {vm.confirm()}
             if(disable.isNotEmpty()) {

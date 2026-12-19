@@ -80,7 +80,7 @@ import kotlin.math.*
     }
     ShieldBanner(compact=true) { d.nav(Tab.LINK) }
     UnitCard {
-        Entry(R.drawable.ic_chart,"GPU & performance",gpu?.renderer ?: "View graphics and frame times",Sky) { d.nav(Tab.PERFORMANCE) }
+        Entry(R.drawable.ic_chart,"CPU & GPU tests",gpu?.renderer ?: "View graphics and frame times",Sky) { d.nav(Tab.PERFORMANCE) }
         androidx.compose.material3.HorizontalDivider(color=Line)
         Entry(R.drawable.ic_shield,"Privacy & apps","Mic, camera, location and app activity",Mint) { d.nav(Tab.APPS) }
     }

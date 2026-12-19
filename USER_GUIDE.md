@@ -1,11 +1,30 @@
 # Astra System Intelligence
 
-**Astra 2.0 alpha 15** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
+**Astra 2.0 alpha 16** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
 
 ## Updating from Astra 1.0.x or an earlier signed 2.0 alpha
 
-Tap **Astra-2.0.0-alpha15.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
+Tap **Astra-2.0.0-alpha16.apk** on the phone and choose **Update**. This package uses the same signer as the previous signed Alpha 11 and Alpha 15 builds. A development build can use a different key. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
 
+
+## Alpha 16 · Performance tabs
+
+1. Open **Perf → CPU test**. Let the phone cool and tap **Run CPU test**. Each pass runs five one-second calculation rounds. On a multicore phone, repeat with the higher worker count. Compare medians in millions of steps per second and the throughput ratio on the same phone. Repeating a run can change results as Android optimizes code and the device warms up. Stop the test or leave the page to cancel. For actual frequency readings use **Sample CPU clocks**.
+2. Open **Perf → GPU test**. Use **Measure frame times** for the Astra window and **Run graphics test** for offscreen drawing. A **GPU frequency trace** on the supported Realme can show clock changes even when a direct sensor is unavailable. Gaps are unmeasured time. None of these tests provides the percentage of GPU time used by another app.
+3. Use **Perf → Sessions** to record during play. For a useful comparison, choose the same scene, brightness and graphics settings and start at a similar temperature. A launch-only recording cannot stand in for sustained play.
+
+## Device health
+
+Open **Home → Device health** or **Tools → Device health**.
+
+- **Today** shows current conditions and warnings. Use **Save check** to store a reading or **Use as baseline** to keep a reference. Astra looks for unusual temperature and memory after at least eight earlier readings with matching power and Battery Saver states. Other workloads can affect the comparison.
+- **Timeline** keeps the latest 192 checks in observation order. **Copy checks as CSV** includes timestamps in Unix milliseconds. Blank fields mean the value was unavailable. **Clear history & stop checks** also clears the baseline and rules after confirmation.
+- **Rules** lets you set thresholds for heat, battery, RAM and storage. Choose Off, 30 minutes, 1 hour or 6 hours and tap **Save schedule & rules**. The default is manual. Android can defer checks. Re-enable after reboot. Notifications require separate opt-in. Checks only save local readings and advise you. A pasted preset such as `astra-rules-v1,40,20,10,10` previews four numeric thresholds for review before saving.
+- **System** lists sensors and, on Android 11+, Astra’s own recent exit reasons when available. **Stop Astra background tasks** stops scheduled checks, DNS filtering and active gaming capture and disables automatic list refresh. Restoring settings is a separate action in Tools.
+
+## App storage and data
+
+Under **Apps → Installed apps**, select a launcher app and scroll to **Storage & network**. Choose **24 hours**, **7 days** or **30 days**, then tap **Read app usage**. If prompted, grant Usage Access, return and retry. App size and data reflect current storage. Cache is part of data. Upload and download totals are approximate Android UID statistics. A shared UID can include multiple packages, and mobile totals may combine both SIMs. Android can withhold a reading.
 
 ## Alpha 12–15 · Astra Shield
 
@@ -39,7 +58,7 @@ Read [Privacy](PRIVACY.md) before using online features. All of these features a
 
 ## Alpha 07 through 11
 
-- **Perf → Gaming sessions**. Enable GPU history, then Faster GPU captures. On successful reads the first five minutes target one trace every six seconds. Missing events, locks or failures return to normal pacing. Compare timed coverage against the same scene in normal mode. A quiet clock may leave few intervals even with frequent captures. Stop if the phone becomes hot. Choose the HUD position, size and opacity before recording. Expand a saved session to select CPU or GPU, review recent capture timestamps, copy a CSV without package names or check matching game launches using optional Usage Access.
+- **Perf → Sessions**. Enable GPU history, then Faster GPU captures. On successful reads the first five minutes target one trace every six seconds. Missing events, locks or failures return to normal pacing. Compare timed coverage against the same scene in normal mode. A quiet clock may leave few intervals even with frequent captures. Stop if the phone becomes hot. Choose the HUD position, size and opacity before recording. Expand a saved session to select CPU or GPU, review recent capture timestamps, copy a CSV without package names or check matching game launches using optional Usage Access.
 - **Battery → Battery trends**. Complete a ten-minute or longer charging test with at least a 20-point rise. The median uses up to five qualifying counter estimates. Three or more within 10% of their median earn the consistency label. A repeatable scale can still be inaccurate. A standby test compares elapsed time with uptime when the boot count is available. The latest valid test can also show approximate screen time from paired screen state events.
 - **Apps → Privacy & activity**. Use Sensors to compare location, microphone and camera records. In Permissions, save a baseline, change a test app permission in Android Settings and reopen Permissions. Compare grants and updates before replacing or erasing the baseline. Names missing from a later scan may simply be hidden.
 - **Files → Scan shared storage**. Save totals below the scan results. Repeat after adding files to see indexed growth. Review Download or Downloads files modified at least 90 days ago and files with partial download extensions. Results can overlap. Check each file before confirming removal.
@@ -47,7 +66,7 @@ Read [Privacy](PRIVACY.md) before using online features. All of these features a
 
 ### Record and compare a game
 
-1. Open **Perf → Gaming sessions**. Tap **Any game** to choose a label such as BGMI Air. You can also leave the label blank.
+1. Open **Perf → Sessions**. Tap **Any game** to choose a label such as BGMI Air. You can also leave the label blank.
 2. For optional **GPU history** on the supported Realme, confirm the firmware in Tools and connect Shizuku in shell mode. Turn on GPU history before starting. You can use the rest of the recorder without Shizuku.
 3. For the optional **Floating monitor**, tap **Enable floating monitor** and allow Astra under Display over other apps. Return to the recorder and check the switch. Choose a corner. The badge disappears when you return to Astra so its controls stay readable. You can leave this off and still collect the same history.
 4. Tap **Start session**, allow notifications if asked, then **Open selected app** or switch to your game. Keep the ongoing notification enabled. Tap **Hide monitor** to remove the display while continuing to record. Tap **Stop & save** in the notification or recorder to finish. Allow a few seconds for an in-progress trace to return.
@@ -68,8 +87,8 @@ The service stops after about two hours of awake operation or on request. It hol
 
 ### Live diagnostics
 
-- **Perf → Live CPU & thermal history** keeps up to five minutes of foreground thermal and RAM readings. Battery temperature and Android severity have separate graphs. To collect CPU utilization, authorize Shizuku in Tools and tap **Sample CPU for 1 minute**. The app compares CPU counter deltas about every three seconds, excluding idle and I/O wait. When the counters are restricted it tries Android top for the aggregate only. Sampling stops when you leave the screen. This is separate from the frequency panel.
-- **Perf → GPU frequency trace** runs a five-second Perfetto capture through authorized Shizuku. Only the power/gpu_frequency event is requested. A trace without events provides no clock measurement. Clock events are shown in order with their trace range and the last observed change. A trace cannot establish current MHz, GPU busy percentage or game FPS. See Tools → Command log if the command fails. A manual reproduction would require the fixed input configuration in GpuTrace.kt.
+- **Perf → CPU test → Live CPU & thermal history** keeps up to five minutes of foreground thermal and RAM readings. Battery temperature and Android severity have separate graphs. To collect CPU utilization, authorize Shizuku in Tools and tap **Sample CPU for 1 minute**. The app compares CPU counter deltas about every three seconds, excluding idle and I/O wait. When the counters are restricted it tries Android top for the aggregate only. Sampling stops when you leave the screen. This is separate from the frequency panel.
+- **Perf → GPU test → GPU frequency trace** runs a five-second Perfetto capture through authorized Shizuku. Only the power/gpu_frequency event is requested. A trace without events provides no clock measurement. Clock events are shown in order with their trace range and the last observed change. A trace cannot establish current MHz, GPU busy percentage or game FPS. See Tools → Command log if the command fails. A manual reproduction would require the fixed input configuration in GpuTrace.kt.
 - **Apps → Processes & battery → Processes** samples Android top twice and discards the initial window. The list contains at most 100 processes, sorted by CPU. One busy core counts as 100%. Android’s process state is read afterwards and matched by PID and name. Background includes cached tasks. Resident memory can count shared pages more than once. A missing row or an unclassified state is inconclusive.
 - **Battery estimates** displays up to 50 positive app UID estimates in mAh from the current charged window. Shared UIDs, visibility and manufacturer policy can limit attribution. These are Android’s estimates over the reporting window. The separate gaming recorder measures whole-device conditions. This view never resets system statistics.
 
@@ -79,7 +98,7 @@ The service stops after about two hours of awake operation or on request. It hol
 
 Choose 10, 50, 100 or 500 MiB to adjust the large file list without rescanning. Tap one of the four largest folders to review its files. The chart counts direct contents by relative folder across scanned volumes. Scan details show exclusion counts by reason. If Android declines a trash request for a document, use Pick files and review carefully before any permanent deletion.
 
-**Perf → Sample CPU clocks** reads available scaling frequencies every two seconds for at most 30 samples. Some devices block these files or report shared policy frequencies. The chart uses the highest observed frequency as its scale. It stops when the screen leaves the foreground, when switching tabs or when running a graphics test.
+**Perf → CPU test → Sample CPU clocks** reads available scaling frequencies every two seconds for at most 30 samples. Some devices block these files or report shared policy frequencies. The chart uses the highest observed frequency as its scale. It stops when the screen leaves the foreground, when switching tabs or when running a graphics test.
 
 **Apps → Privacy & activity → Sensors** opens the sensor timeline. On the supported phone, connect Shizuku in Tools and tap **Read sensor history**. The report shows owner-profile records from the last 24 hours, sorted newest first. Approximate times have an ≈ mark. Blocked attempts have their own label. Refresh after opening the camera or making a voice note. This screen never starts a recording.
 
@@ -95,11 +114,11 @@ Android may round or merge events, omit system uses, or restrict access. A missi
 - Stay in Storage during the scan. Inspect every selected path in Review. Selections carry across filters. No files are preselected. Up to 50 files may be requested at once. The app rechecks metadata and skips or stops on changes.
 - Media removals go through Android’s trash confirmation. Trashed files may continue occupying space. Documents chosen through a picker can be permanently deleted. Astra cannot restore them. Keep an independent backup. Scan again after removal to refresh groups. Private app caches and protected Android folders are outside this feature.
 
-**Perf → Measure frame times** runs an eight-second animation in Astra. The graph uses Android frame metrics from Astra’s own window. On Android 12 or newer GPU duration is preferred if enough valid samples exist. Otherwise the chart explicitly shows total frame time. The count of frames over budget uses per-frame deadlines. Missing callbacks are observer losses. Frame pacing is a separate measure of gaps between animation callbacks.
+**Perf → GPU test → Measure frame times** runs an eight-second animation in Astra. The graph uses Android frame metrics from Astra’s own window. On Android 12 or newer GPU duration is preferred if enough valid samples exist. Otherwise the chart explicitly shows total frame time. The count of frames over budget uses per-frame deadlines. Missing callbacks are observer losses. Frame pacing is a separate measure of gaps between animation callbacks.
 
-**Perf → Run graphics test** times repeated 256 × 256 OpenGL draws, including CPU and driver waits. The app additionally attempts a GPU timer query with an ES 3 context on drivers advertising GL_EXT_disjoint_timer_query. Invalid or disjoint samples are discarded. The 95th percentile is the time at or below which 95% of samples fall. Compare runs at similar temperature and display settings. Neither test measures another app’s FPS or device utilization.
+**Perf → GPU test → Run graphics test** times repeated 256 × 256 OpenGL draws, including CPU and driver waits. The app additionally attempts a GPU timer query with an ES 3 context on drivers advertising GL_EXT_disjoint_timer_query. Invalid or disjoint samples are discarded. The 95th percentile is the time at or below which 95% of samples fall. Compare runs at similar temperature and display settings. Neither test measures another app’s FPS or device utilization.
 
-**Perf → Driver details** checks the driver’s reported identity and supported features. With authorized Shizuku access the sensor snapshot can read a marked active frequency in the devfreq transition table if direct clocks fail. The KGSL busy percentage uses a valid busy/total driver interval only. Firmware can restrict both independently. No private driver settings are changed. The CPU panel reports Astra’s process in units of one logical core. The device CPU snapshot requires Shizuku.
+**Perf → GPU test → Driver details** checks the driver’s reported identity and supported features. With authorized Shizuku access the sensor snapshot can read a marked active frequency in the devfreq transition table if direct clocks fail. The KGSL busy percentage uses a valid busy/total driver interval only. Firmware can restrict both independently. No private driver settings are changed. The CPU panel reports Astra’s process in units of one logical core. The device CPU snapshot requires Shizuku.
 
 **Apps → Privacy & activity** reviews sensor grants for visible apps. Tap a row for Android app settings. The optional Activity view reads recent activity transitions and supported foreground service events from Android. Grant Usage Access from the system page only if desired. It is never needed for the permission audit or battery tests.
 
