@@ -73,7 +73,7 @@ import kotlinx.coroutines.launch
     if(recording==null) {
         UnitCard(color=Color(0xff172d34)) {
             TitleIcon(R.drawable.ic_game,"Record while you play")
-            Note("Whole-device readings every 15 seconds for up to two hours. Choose a game to launch and compare later.")
+            Note("Whole-device readings normally every 15 seconds for up to two hours. Choose a game to launch and compare later.")
             Entry(R.drawable.ic_apps,apps.find { it.pkg==selected }?.label ?: selected.ifBlank { "Any game" },
                 if(choosing) "Close picker" else "Choose a label",Sky) { choosing=!choosing }
             if(choosing) {
@@ -90,12 +90,18 @@ import kotlinx.coroutines.launch
             if(DeviceGate.canConnect) {
                 SessionSwitch("GPU history",trace,connected || trace) { trace=it }
                 if(!connected) Note("Connect Shizuku in Tools for GPU tracing.",Amber)
-                else if(trace) Note("A five-second trace every 15 seconds uses extra power. The first result takes a few seconds.")
+                else if(trace) {
+                    RecordingOption("Faster GPU captures","dense")
+                    Note("Five-second traces normally start every 15 seconds. Faster mode retries after a one-second break for the first five minutes when events are available. Uses extra power.")
+                }
             }
             if(permitted) {
                 SessionSwitch("Floating monitor",badge) { badge=it }
                 if(badge) {
                     Options(listOf("Top left","Top right"),if(right) 1 else 0) { right=it==1 }
+                    RecordingOption("Anchor at bottom","bottom")
+                    RecordingOption("Larger text","large")
+                    RecordingOption("More transparent","dim")
                     Note("Appears over other apps during recording. Hide it from the notification.")
                 }
             } else {
@@ -160,7 +166,11 @@ import kotlinx.coroutines.launch
                 Metric("Peak battery temperature",temperature(run.peakTemp))
                 if(run.clocks.isNotEmpty()) Metric("Peak GPU observed",mhz(run.clocks.maxOf { it.peak }),Mint)
             }
-            if(chosenRun==run.start) SessionTrends(run)
+            if(chosenRun==run.start) {
+                SessionTrends(run)
+                Action("Copy session CSV") { d.copy(run.csv()) }
+                GameActivityReview(run,apps)
+            }
         }
         if(recording==null) Action("Clear gaming history") { confirm=true }
     }
@@ -200,5 +210,49 @@ import kotlinx.coroutines.launch
     Row(verticalAlignment=Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { Text(title,color=if(enabled) White else Muted) }
         Switch(on,change,enabled=enabled,modifier=Modifier.semantics { contentDescription=title })
+    }
+}
+
+@Composable private fun RecordingOption(label:String,key:String) {
+    val prefs=LocalContext.current.getSharedPreferences("record_options",0)
+    var on by remember(key) { mutableStateOf(prefs.getBoolean(key,false)) }
+    SessionSwitch(label,on) {
+        on=it
+        prefs.edit().putBoolean(key,it).apply()
+    }
+}
+
+@Composable private fun GameActivityReview(run:GameRun,apps:List<InstalledApp>) {
+    val ctx=LocalContext.current.applicationContext
+    var check by remember(run.start) { mutableStateOf(false) }
+    if(!check) {
+        Action("Check game launches with Usage Access") { check=true }
+        return
+    }
+    var result by remember(run.start) { mutableStateOf("Reading activity…") }
+    LaunchedEffect(run.start,apps) {
+        result=kotlinx.coroutines.withContext(Dispatchers.IO) {
+            runCatching {
+                val audit=ActivityAudit(ctx)
+                if(!audit.allowed()) return@runCatching "Enable Usage Access in Apps → Privacy & activity → Activity."
+                val targets=apps.filter { it.isGame || it.pkg==run.pkg }.associate { it.pkg to it.label }
+                val events=requireNotNull(ctx.getSystemService(android.app.usage.UsageStatsManager::class.java)?.queryEvents(run.start,run.start+run.elapsed))
+                val e=android.app.usage.UsageEvents.Event()
+                val seen=linkedMapOf<String,Long>()
+                var count=0
+                while(events.hasNextEvent() && count++<50000 && events.getNextEvent(e)) {
+                    if(e.eventType==android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND && e.packageName in targets)
+                        seen.putIfAbsent(e.packageName,e.timeStamp)
+                }
+                kotlin.check(audit.allowed())
+                seen.entries.take(10).joinToString("\n") { (pkg,at) -> whenLocal(at)+" · "+targets[pkg] }
+                    .ifEmpty { "No matching foreground events returned." }
+            }.getOrDefault("Activity history unavailable")
+        }
+    }
+    UnitCard {
+        Note("First foreground event for the selected app and visible games during this run. This cannot establish play time.")
+        Note(result,Sky)
+        Action("Close activity review") { check=false }
     }
 }

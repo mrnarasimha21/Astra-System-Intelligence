@@ -69,9 +69,10 @@ import kotlinx.coroutines.withContext
             TextButton(onClick=close) { Text("‹  All apps") }
             Heading("Privacy & activity")
             Spacer(Modifier.height(12.dp))
-            Options(listOf("Mic & cam","Permissions","Activity"),(tab+1)%3) { tab=(it+2)%3; search=""; selected=0 }
+            Options(listOf("Sensors","Permissions","Activity"),(tab+1)%3) { tab=(it+2)%3; search=""; selected=0 }
         }
         if(tab==0) {
+            if(view!=null) item { PermissionChanges(view) }
             item {
                 UnitCard {
                     TitleIcon(R.drawable.ic_shield,"Permission audit")
@@ -122,7 +123,7 @@ import kotlinx.coroutines.withContext
         } else if(tab==2) {
             item {
                 UnitCard {
-                    TitleIcon(R.drawable.ic_clock,"Mic & camera · 24 hours",Sky)
+                    TitleIcon(R.drawable.ic_clock,"Mic, camera & location · 24 hours",Sky)
                     Note("Android can round timestamps and retain only some accesses. Blocked attempts are listed separately.")
                     if(ready) Action("Read sensor history",true,true) { d.vm.sensorTimeline() }
                     else if(DeviceGate.canConnect) Entry(R.drawable.ic_link,"Shizuku access","Connect in Tools or use Android’s privacy dashboard.") { d.nav(Tab.TOOLS) }
@@ -132,19 +133,19 @@ import kotlinx.coroutines.withContext
             }
             if(timeline!=null) {
                 val entries=timeline.events.filter { e ->
-                    (selected==0 || (selected==1 && e.op=="RECORD_AUDIO") || (selected==2 && e.op=="CAMERA")) &&
+                    (selected==0 || (selected==1 && e.op=="RECORD_AUDIO") || (selected==2 && e.op=="CAMERA") || (selected==3 && e.op.endsWith("_LOCATION"))) &&
                         (e.pkg.contains(search.trim(),true) || labels[e.pkg]?.contains(search.trim(),true)==true)
                 }
                 item {
                     if(timeline.partial) Note("The system report was incomplete or unsupported. Check the Android privacy dashboard too.",Amber)
-                    Options(listOf("Both","Microphone","Camera"),selected) { selected=it }
+                    Options(listOf("All","Mic","Camera","Location"),selected) { selected=it }
                     OutlinedTextField(search,{search=it},singleLine=true,modifier=Modifier.fillMaxWidth(),label={Text("Search apps")})
                     Note("${entries.count { !it.blocked }} access records · ${entries.count { it.blocked }} blocked · device time")
                     if(entries.isEmpty()) Note("No matching records returned. This cannot rule out sensor use.",Amber)
                 }
                 items(entries) { e ->
                     UnitCard {
-                        val sensor=if(e.op=="CAMERA") "Camera" else "Microphone"
+                        val sensor=when(e.op) { "CAMERA" -> "Camera"; "RECORD_AUDIO" -> "Microphone"; "FINE_LOCATION" -> "Fine location"; else -> "Coarse location" }
                         val time=java.time.Instant.ofEpochMilli(e.at).atZone(java.time.ZoneId.systemDefault())
                         val clock=java.time.format.DateTimeFormatter.ofPattern(if(e.rounded) "d MMM, HH:mm" else "d MMM, HH:mm:ss").format(time)
                         Metric(sensor,if(e.rounded) "≈ $clock" else clock,Sky)

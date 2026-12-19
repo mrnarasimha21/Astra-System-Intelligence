@@ -45,6 +45,7 @@ import kotlin.math.*
         else -> "Device overview"
     }
     Overview(d,h,profile)
+    UnitCard { Entry(R.drawable.ic_link,"Link inspector","Check a website or download offline",Sky) { d.nav(Tab.LINK) } }
     if(h?.hot==true) UnitCard(color=Color(0xFF362D25)) {
         TitleIcon(R.drawable.ic_temp,"Reduce load",Amber)
         Note("Thermal status is ${h.thermalName.lowercase()}. Pause heavy tasks and let the phone cool. Fixed mode can increase heat.",Amber)
@@ -124,6 +125,7 @@ import kotlin.math.*
     var cancel by remember { mutableStateOf(false) }
     val enabled=vm.historyReady.live() && !vm.busy.live() && h?.percent!=null
     Heading("Battery")
+    BatteryTrends(hist)
     UnitCard {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             TitleIcon(R.drawable.ic_cell,pct(h?.percent))

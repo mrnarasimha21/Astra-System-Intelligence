@@ -11,16 +11,16 @@ enum class TestKind(val label: String) {
 
 data class Mark(
     val wall: Long, val elapsed: Long, val boot: Int?, val pct: Int, val temp: Float?,
-    val source: String?, val airplane: Boolean?, val saver: Boolean
+    val source: String?, val airplane: Boolean?, val saver: Boolean, val charge:Int?=null, val awake:Long?=null
 ) {
     fun json(): JSONObject = JSONObject().put("at", wall).put("elapsed", elapsed).put("boot", boot)
-        .put("level", pct).put("temp", temp).put("source", source).put("air", airplane).put("saver", saver)
+        .put("level", pct).put("temp", temp).put("source", source).put("air", airplane).put("saver", saver).put("charge",charge).put("awake",awake)
     companion object {
         fun from(h: HardwareState) = Mark(h.at, h.elapsed, h.boot, requireNotNull(h.percent) { "Battery level unavailable" },
-            h.temp, h.powerSource, h.airplane, h.saver)
+            h.temp, h.powerSource, h.airplane, h.saver,h.current.counterUah,android.os.SystemClock.uptimeMillis())
         fun parse(j: JSONObject) = Mark(j.getLong("at"), j.getLong("elapsed"), j.optInt("boot", -1).takeIf { it >= 0 },
             j.getInt("level"), j.optDouble("temp").toFloat().takeIf { it.isFinite() },
-            j.opt("source") as? String, j.opt("air") as? Boolean, j.getBoolean("saver"))
+            j.opt("source") as? String, j.opt("air") as? Boolean, j.getBoolean("saver"),j.optInt("charge").takeIf { it>0 },j.optLong("awake").takeIf { it>0 })
     }
 }
 

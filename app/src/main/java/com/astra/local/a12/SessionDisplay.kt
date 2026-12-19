@@ -26,6 +26,7 @@ internal class SessionDisplay(private val ctx:Context, private val right:Boolean
     private val manager=ctx.getSystemService(WindowManager::class.java)
     private var view:TextView?=null
     private val density=ctx.resources.displayMetrics.density
+    private val options=ctx.getSharedPreferences("record_options",0)
     private fun dp(v:Int)=(density*v).toInt()
 
     fun refresh(text:String) {
@@ -35,7 +36,7 @@ internal class SessionDisplay(private val ctx:Context, private val right:Boolean
             val badge=view ?: TextView(ctx).apply {
                 setPadding(dp(10),dp(6),dp(10),dp(6))
                 setTextColor(0xff99ffe2.toInt())
-                textSize=11f
+                textSize=if(options.getBoolean("large",false)) 15f else 11f
                 typeface=Typeface.create(Typeface.SANS_SERIF,Typeface.BOLD)
                 importantForAccessibility=TextView.IMPORTANT_FOR_ACCESSIBILITY_NO
                 background=GradientDrawable().apply {
@@ -51,13 +52,14 @@ internal class SessionDisplay(private val ctx:Context, private val right:Boolean
                     WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
                     PixelFormat.TRANSLUCENT)
-                lp.gravity=Gravity.TOP or (if(right) Gravity.END else Gravity.START)
+                lp.gravity=(if(options.getBoolean("bottom",false)) Gravity.BOTTOM else Gravity.TOP) or (if(right) Gravity.END else Gravity.START)
                 lp.x=dp(10)
                 lp.y=dp(12)
                 lp.alpha=if(Build.VERSION.SDK_INT>=31) {
                     val limit=ctx.getSystemService(InputManager::class.java)?.maximumObscuringOpacityForTouch ?: 0.75f
                     minOf(.75f,limit)
                 } else .75f
+                if(options.getBoolean("dim",false)) lp.alpha*=.65f
                 manager.addView(badge,lp)
                 view=badge
             }

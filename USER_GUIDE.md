@@ -1,11 +1,19 @@
 # Astra System Intelligence
 
-**Astra 2.0 alpha 6** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
+**Astra 2.0 alpha 11** is a local battery monitor and a set of optional Android 12 controls for the Realme 7 Pro. The launcher name is **Astra**. This is an independent application derived from the provided LocalPerf-A12 source. Its application ID is `com.astra.local.a12`.
 
 ## Updating from Astra 1.0.x or an earlier signed 2.0 alpha
 
-Tap **Astra-2.0.0-alpha06.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
+Tap **Astra-2.0.0-alpha11.apk** on the phone and choose **Update**. Both supplied builds have the same package ID and signer. Astra retains its existing app storage on an in-place update. If Android reports an incompatible signature, keep the current install and use its restore function before considering any other installation. Never remove a version that holds the only backup of a change you still need to reverse.
 
+
+## Alpha 07 through 11
+
+- **Perf → Gaming sessions**. Enable GPU history, then Faster GPU captures. On successful reads the first five minutes target one trace every six seconds. Missing events, locks or failures return to normal pacing. Compare timed coverage against the same scene in normal mode. A quiet clock may leave few intervals even with frequent captures. Stop if the phone becomes hot. Choose the HUD position, size and opacity before recording. Expand a saved session to select CPU or GPU, review recent capture timestamps, copy a CSV without package names or check matching game launches using optional Usage Access.
+- **Battery → Battery trends**. Complete a ten-minute or longer charging test with at least a 20-point rise. The median uses up to five qualifying counter estimates. Three or more within 10% of their median earn the consistency label. A repeatable scale can still be inaccurate. A standby test compares elapsed time with uptime when the boot count is available. The latest valid test can also show approximate screen time from paired screen state events.
+- **Apps → Privacy & activity**. Use Sensors to compare location, microphone and camera records. In Permissions, save a baseline, change a test app permission in Android Settings and reopen Permissions. Compare grants and updates before replacing or erasing the baseline. Names missing from a later scan may simply be hidden.
+- **Storage → Scan shared storage**. Save totals below the scan results. Repeat after adding files to see indexed growth. Review Download or Downloads files modified at least 90 days ago and files with partial download extensions. Results can overlap. Check each file before confirming removal.
+- **Home → Link inspector**. Try https://example.org/demo.apk?utm_source=test&keep=1 and confirm the installer warning. Copy the cleaned address to check that keep=1 survives. Import a local text file with example.org on one line to flag it and its subdomains. Erase the list afterward. A positive match warns inside this screen only. No background blocking or checking of browser traffic occurs. A compatible external QR app is optional. Paste a decoded URL if the scanner is unavailable.
 ## Alpha 6
 
 ### Record and compare a game
@@ -44,7 +52,7 @@ Choose 10, 50, 100 or 500 MiB to adjust the large file list without rescanning. 
 
 **Perf → Sample CPU clocks** reads available scaling frequencies every two seconds for at most 30 samples. Some devices block these files or report shared policy frequencies. The chart uses the highest observed frequency as its scale. It stops when the screen leaves the foreground, when switching tabs or when running a graphics test.
 
-**Apps → Privacy & activity → Mic & cam** opens the sensor timeline. On the supported phone, connect Shizuku in Tools and tap **Read sensor history**. The report shows owner-profile records from the last 24 hours, sorted newest first. Approximate times have an ≈ mark. Blocked attempts have their own label. Refresh after opening the camera or making a voice note. This screen never starts a recording.
+**Apps → Privacy & activity → Sensors** opens the sensor timeline. On the supported phone, connect Shizuku in Tools and tap **Read sensor history**. The report shows owner-profile records from the last 24 hours, sorted newest first. Approximate times have an ≈ mark. Blocked attempts have their own label. Refresh after opening the camera or making a voice note. This screen never starts a recording.
 
 Android may round or merge events, omit system uses, or restrict access. A missing record cannot establish that no access occurred. If the report is empty or incomplete, tap **Android privacy dashboard** and find Privacy dashboard or Permission manager in your ROM. Under **Permissions**, use the per-app Shizuku check for Android's raw operation details. Mode settings and watcher registrations do not establish actual use.
 

@@ -1,5 +1,15 @@
 # Changes
 
+## 2.0.0-alpha11
+
+One signed update combines the following changes over Alpha 06.
+
+- Alpha 07 adds optional faster GPU captures, independent CPU and GPU chart views, timed coverage, a capture timeline, session CSV copying, foreground game review and HUD settings.
+- Alpha 08 records charge counter and uptime endpoints in new battery tests. Trends include counter consistency, standby suspend and screen event estimates.
+- Alpha 09 extends the 24-hour timeline to fine and coarse location operations. Compare visible app updates and permission changes against an optional local baseline.
+- Alpha 10 adds old downloads, incomplete download candidates and comparison against saved shared scan totals.
+- Alpha 11 checks pasted or shared web addresses offline, flags common warning signs, matches a local domain list and offers a cleaned copy. Optional QR input uses an external scanner.
+
 ## 2.0.0-alpha06
 
 - Added optional repeated GPU 0 tracing while a game session is active. Single traces and saved sessions estimate time between observed changes.

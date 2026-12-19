@@ -41,9 +41,13 @@ fun ReviewFile.screenshot():Boolean {
 }
 enum class Bucket(val title:String) {
     LARGE("Large files"), SHOTS("Screenshots"), DUPES("Duplicates"), ALL("All files"), PACKAGES("Installers"), TEMP("Temporary & backup files"),
-    PDF("PDFs"), DOCS("Other documents"), ARCHIVES("Archives"), CHATS("WhatsApp & Telegram");
+    PDF("PDFs"), DOCS("Other documents"), ARCHIVES("Archives"), CHATS("WhatsApp & Telegram"),
+    OLD("Downloads over 90 days old"), PARTIAL("Unfinished downloads");
     fun shows(file:ReviewFile,groups:Map<String,Int>,largeMiB:Int=50)=when(this) {
         LARGE -> file.size>=largeMiB.toLong()*1024*1024
+        OLD -> file.directory.trim('/').substringBefore('/').lowercase() in setOf("download","downloads") &&
+            file.modified in 1L..(System.currentTimeMillis()-90L*86400000)
+        PARTIAL -> file.label.substringAfterLast('.',"").lowercase() in setOf("part","partial","crdownload","download")
         PDF -> file.label.endsWith(".pdf",true)
         DOCS -> file.document()
         ARCHIVES -> file.archive()

@@ -328,6 +328,7 @@ private fun ReviewFile.path()=directory+label
                             if(unreadable>0) Note("$unreadable candidates changed or could not be read",Amber)
                         }
                     }
+                    if(shared) item { StorageGrowth(files) }
                     item { FolderChart(files) { go(Bucket.ALL,it) } }
                 }
                 item { UnitCard {
@@ -349,6 +350,7 @@ private fun ReviewFile.path()=directory+label
                     OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),singleLine=true,label={Text("Find by name or folder")})
                     Note("${shown.size} shown · selections carry across categories")
                     if(filter==Bucket.DUPES) Note("Keep at least one copy per group.",Sky)
+                    if(filter==Bucket.OLD || filter==Bucket.PARTIAL) Note("Age and file extensions are hints. Keep needed backups and active downloads.",Amber)
                     if(filter==Bucket.TEMP) Note("These names can include important backups or unfinished downloads. Check each file.",Amber)
                     if(filter==Bucket.SHOTS) Note("Identified by filename or folder. Review before removal.")
                     if(status.isNotEmpty()) Note(status,Amber)

@@ -48,7 +48,7 @@ object CommandPolicy {
     val powerRead=listOf("dumpsys","batterystats","--charged","-c")
     val diagnosticReads=listOf(frequencyTrace,statRead,processRead,processStates,powerRead)
     val cpuRead = listOf("dumpsys","cpuinfo")
-    val historyReads=listOf("CAMERA","RECORD_AUDIO").map { listOf("dumpsys","appops","--op",it,"--include-discrete","25") }
+    val historyReads=listOf("CAMERA","RECORD_AUDIO","FINE_LOCATION","COARSE_LOCATION").map { listOf("dumpsys","appops","--op",it,"--include-discrete","25") }
     val auditOps = listOf("CAMERA","RECORD_AUDIO","FINE_LOCATION","COARSE_LOCATION")
     fun auditArgs(packageId:String,op:String) = listOf("cmd","appops","get","--user","0",packageId,op)
     fun auditTarget(p:String) = p.length <= 255 && p.matches(identifier)

@@ -5,7 +5,7 @@ import org.junit.Test
 
 class Alpha2Test {
     @Test fun historyPolicy() {
-        assertEquals(2,CommandPolicy.historyReads.size)
+        assertEquals(4,CommandPolicy.historyReads.size)
         for(args in CommandPolicy.historyReads) {
             assertTrue(CommandPolicy.allowed(args))
             assertFalse(CommandPolicy.allowed(args+"anything"))

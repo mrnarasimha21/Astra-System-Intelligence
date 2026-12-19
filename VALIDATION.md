@@ -1,26 +1,31 @@
-# Astra 2.0.0-alpha06 checks
+# Astra 2.0.0-alpha11
 
-Application ID `com.astra.local.a12`, version code 8. See [Alpha 5 checks](docs/validation-2.0.0-alpha05.md).
+Combined Alpha 07 through 11, version code 13, package `com.astra.local.a12`. The previous [Alpha 06 results](docs/validation-2.0.0-alpha06.md) are archived separately.
 
-## Build and tests
+## Repeatable checks
 
-Use JDK 17, Gradle 8.9, Android SDK 35 and build tools 34.0.0.
+Use JDK 17, Gradle 8.9 and SDK 35. Run the following from the repository root.
 
 ```sh
-./gradlew test :app:lintDebug :app:assembleDebug :app:assembleRelease
+./gradlew --offline test :app:lintDebug :app:assembleDebug :app:assembleRelease
 ```
 
-There are 43 core cases and 52 app cases, with the app tests running on debug and release. The new tests cover single-window GPU durations, ftrace loss, missing data, wire-format bounds, corrupt samples, no time attribution across capture gaps, Alpha 5 session migration, thermal comparison calculations and stale monitor readings.
+Offline builds require the dependencies in the Gradle cache. The app itself needs no network. Signing credentials are deliberately outside this repository. Check the release with apksigner and compare the SHA-256 certificate digest to the previous release before updating.
 
-A repeat of the Alpha 5 Android 12 shell fixture checks produced 80 process rows, 10 state matches and 22 app UID energy totals. Its trace contained no GPU events. Timing tests use constructed protocol data. The physical Realme test of the earlier single trace only verified event availability.
+## Realme 7 Pro acceptance checklist
 
-## Manual checks
+1. Update in place from Alpha 06. Check old session graphs, command history and system backups. Leave root and OEM unlocking disabled. Connect shell-mode Shizuku only for the features that request it.
+2. Run the same scene twice, normal then faster GPU captures. Compare covered seconds and battery temperature. Check both graph layers, missing windows, CSV units, HUD position and touch-through behavior. Lock and unlock, then stop from the notification.
+3. Compare the activity review against a known app launch. A missing event or missing game label is inconclusive. Verify Shizuku survives the background session.
+4. Complete standby and charging tests. Validate the timing against elapsed time. Older sessions can lack uptime and charge counter fields. Check the UI with Usage Access disabled.
+5. Save a permission baseline and toggle one test permission in Android Settings. Compare the resulting changes and erase the baseline. Compare the sensor timeline against Android's privacy dashboard. Missing location history may reflect the ROM.
+6. Save shared scan totals, add a disposable partial download and scan again. Confirm the new category and count, then forget the totals. Cancel any deletion prompts.
+7. In airplane mode share an HTTPS link ending in .apk to Astra. Verify the host, installer warning, tracking removal and a local blocklist match. A QR reader is optional. Test a device without one. Inspect links without opening them.
 
-1. Install the signed release over signed Alpha 5 and verify that the package retains its original UID and installation time. Check previous game history, saved tests and backups. Check the signed manifest for both prohibited network permissions.
-2. With no Shizuku or overlay access, start a session. Check that the recording notification appears, the other sensors work and Stop & save finishes the service.
-3. Allow Display over other apps from Gaming sessions. Enable the floating monitor. Switch to another app that permits floating windows and confirm it appears. Return to Astra and confirm the badge clears. Verify both corner choices in separate runs, verify touches underneath on a non-sensitive test screen, then hide it from the notification. Verify the recording continues. End the session, verify the window disappears and revoke the grant.
-4. On stock Realme UI 3.0, Android 12, authorize shell-mode Shizuku, confirm firmware in Tools and check that Shizuku survives switching apps. If access fails, check Developer options → Disable permission monitoring and consider the reduced protection before changing anything.
-5. Run a single Perfetto trace. In Gaming sessions select BGMI, enable GPU history, start recording and launch the app. Return after several minutes. Check that the CPU and GPU marks share an elapsed time axis, covered GPU time is bounded by the captures, and the last value is labeled as historical.
-6. Repeat while interrupting Shizuku and locking the display. Confirm there is no invented clock, utilization, FPS or time attribution to gaps. Check sampled thermal severity and battery temperature separately. Reconnect in Tools.
-7. Record a second session under comparable conditions. Open Compare sessions and verify the pair selection, units and missing values. Test a 10-minute unplugged run for the battery drain rate.
-8. Keep diagnostics read-only. Inspect the private command log for the bounded numeric summaries, then clear it separately from game history. Storage scans and original recovery should remain available.
+## Build results
+
+The offline debug and minified release builds passed. The 52 core tests and 54 app tests passed, with app tests run in both configurations. Debug lint reported zero errors and two warnings for the target SDK and Android package visibility. The signed APK passed alignment and v2/v3 signature verification, with the same signing certificate and permission set as Alpha 06. No network permissions were added.
+
+APK SHA-256 `c79c2d0ab6770fa934bb520496d42121315d36140357a58c9cd113af35d5ecef`.
+
+The API 31 software emulator accepted an in-place upgrade from signed Alpha 06 with unchanged app UID and first-install timestamp. The initial activity wait timed out while Android System UI was unresponsive. ActivityTaskManager subsequently reported Astra displayed after about 15 seconds. This is a compatibility smoke test only. Performance readings and OEM permission behavior still require a physical phone.

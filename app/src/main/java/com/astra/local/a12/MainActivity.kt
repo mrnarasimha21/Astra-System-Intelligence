@@ -46,8 +46,10 @@ class MainActivity: ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { vm.watch() }
         }
+        val incoming=if(intent.action==Intent.ACTION_SEND) runCatching { intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.length<=8192 } }.getOrNull() else null
+        if(intent.action==Intent.ACTION_SEND) setIntent(Intent(this,MainActivity::class.java))
         setContent { MaterialTheme(colorScheme = Colors) {
-            AstraApp(vm,::copy,::open)
+            AstraApp(vm,::copy,::open,incoming)
         } }
     }
     override fun onStart() {
@@ -81,7 +83,7 @@ class MainActivity: ComponentActivity() {
 }
 
 enum class Tab(val title:String,val icon:Int) {
-    HOME("Home",R.drawable.ic_overview), BATTERY("Battery",R.drawable.ic_cell),
+    LINK("Links",R.drawable.ic_link), HOME("Home",R.drawable.ic_overview), BATTERY("Battery",R.drawable.ic_cell),
     PERFORMANCE("Perf",R.drawable.ic_pulse), STORAGE("Storage",R.drawable.ic_storage), PROFILES("Profiles",R.drawable.ic_sliders), APPS("Apps",R.drawable.ic_apps), TOOLS("Tools",R.drawable.ic_tool)
 }
 
@@ -90,8 +92,10 @@ class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Uni
     @Composable fun ready() = vm.status.live()=="Connected" && vm.confirmed.live() && !vm.busy.live()
 }
 
-@Composable fun AstraApp(vm:MainViewModel, copy:(String)->Unit, open:(String)->Unit) {
-    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+@Composable fun AstraApp(vm:MainViewModel, copy:(String)->Unit, open:(String)->Unit,shared:String?=null) {
+    var tab by rememberSaveable { mutableStateOf(if(shared==null) Tab.HOME else Tab.LINK) }
+    var initialLink by remember { mutableStateOf(shared) }
+    LaunchedEffect(tab) { if(tab!=Tab.LINK) initialLink=null }
     val desk = remember(vm) { Desk(vm,copy,open) { tab = it } }
     val status = vm.status.live()
     val working = vm.working.live()
@@ -110,7 +114,7 @@ class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Uni
             Column(Modifier.fillMaxWidth().background(Color(0xff101420))) {
                 HorizontalDivider(color=Line)
                 Row(Modifier.fillMaxWidth().padding(vertical=6.dp), verticalAlignment=Alignment.CenterVertically) {
-                    Tab.entries.filterNot { it==Tab.PROFILES || it==Tab.BATTERY }.forEach { t ->
+                    Tab.entries.filterNot { it==Tab.LINK || it==Tab.PROFILES || it==Tab.BATTERY }.forEach { t ->
                         val selected=tab==t || (tab==Tab.PROFILES && t==Tab.TOOLS) || (tab==Tab.BATTERY && t==Tab.HOME)
                         val color=if(selected) White else Muted
                         Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
@@ -155,6 +159,7 @@ class Desk(val vm:MainViewModel, val copy:(String)->Unit, val open:(String)->Uni
             Box(Modifier.weight(1f)) {
                 key(tab) {
                     when(tab) {
+                        Tab.LINK -> LinkInspector(desk,initialLink) { initialLink=null }
                         Tab.HOME -> Home(desk)
                         Tab.BATTERY -> BatteryScreen(desk)
                         Tab.STORAGE -> CleanerScreen(desk)

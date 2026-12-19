@@ -67,11 +67,13 @@ private fun timeLabel(ns:Long)=when {
             if(run.elapsed>60000L) Options(listOf("Full run","Last 5 min","Last min"),zoom) { zoom=it }
             val begin=when(zoom) { 1 -> run.elapsed-300000; 2 -> run.elapsed-60000; else -> 0L }.coerceAtLeast(0L)
             val visible=points.filter { it.ms>=begin }
-            val maxClock=maxOf(visible.mapNotNull { it.highest }.maxOrNull() ?: 0,
-                (visible.mapNotNull { it.gpu.clock?.peak }.maxOrNull() ?: 0)/1000)
+            var layer by rememberSaveable { mutableIntStateOf(0) }
+            Options(listOf("Together","CPU","GPU"),layer) { layer=it }
+            val maxClock=maxOf(if(layer==2) 0 else visible.mapNotNull { it.highest }.maxOrNull() ?: 0,
+                if(layer==1) 0 else (visible.mapNotNull { it.gpu.clock?.peak }.maxOrNull() ?: 0)/1000)
             val ceiling=((maxClock/250+1)*250).toFloat()
-            Note("CPU · highest sampled core",Sky)
-            Note("GPU 0 · range and last change",Mint)
+            if(layer!=2) Note("CPU · highest sampled core",Sky)
+            if(layer!=1) Note("GPU 0 · range and last change",Mint)
             val spanMs=(run.elapsed-begin).coerceAtLeast(1)
             Note("${ceiling.toInt()} MHz")
             Canvas(Modifier.fillMaxWidth().height(150.dp).background(Ink,RoundedCornerShape(15.dp)).padding(10.dp)) {
@@ -82,13 +84,13 @@ private fun timeLabel(ns:Long)=when {
                     val x=size.width*((p.ms-begin).toDouble()/spanMs).toFloat()
                     fun y(mhz:Float)=size.height*(1-mhz/ceiling)
                     val next=p.highest?.let { Offset(x,y(it.toFloat())) }
-                    if(next!=null) {
+                    if(layer!=2 && next!=null) {
                         if(p.ms-time<=30000) prev?.let { drawLine(Sky,it,next,1.7.dp.toPx()) }
                         drawCircle(Sky,2.dp.toPx(),next)
                     }
                     prev=next
                     time=p.ms
-                    p.gpu.clock?.let { gpu ->
+                    if(layer!=1) p.gpu.clock?.let { gpu ->
                         drawLine(Mint.copy(.45f),Offset(x,y(gpu.low/1000f)),Offset(x,y(gpu.peak/1000f)),
                             3.dp.toPx(),StrokeCap.Round)
                         drawCircle(Mint,2.5.dp.toPx(),Offset(x,y(gpu.latest/1000f)))
@@ -106,6 +108,18 @@ private fun timeLabel(ns:Long)=when {
             val skipped=points.count { it.gpu.state in listOf(GpuState.DISCONNECTED,GpuState.BUSY,GpuState.LOCKED,GpuState.ERROR) }
             if(skipped>0) Note("$skipped skipped or failed. Results below cover the full session.",Amber)
             if(zoom>0) Note("The range, counts and distribution cover the entire session.")
+            val timed=clocks.distribution().values.sum()/1e9
+            if(run.elapsed>0) Metric("Timed share of full run",num(100000.0*timed/run.elapsed)+"%",Mint)
+            Note("Only intervals between changes in the same capture count. A peak can have no timed interval. This is sampling coverage, not GPU load.")
+            var detail by rememberSaveable(run.start) { mutableStateOf(false) }
+            Action(if(detail) "Hide timeline" else "Capture timeline") { detail=!detail }
+            if(detail) {
+                Note("Last 20 captures in view · completion time and MHz range")
+                visible.filter { it.gpu.clock!=null }.takeLast(20).forEach { p ->
+                    val g=requireNotNull(p.gpu.clock)
+                    Metric(elapsedLabel(p.ms),"${g.low/1000}–${g.peak/1000} MHz · ${g.count} events")
+                }
+            }
             ClockDistribution(clocks.distribution())
         }
     }

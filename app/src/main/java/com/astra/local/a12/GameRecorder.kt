@@ -50,7 +50,7 @@ data class GameRun(val start:Long,val pkg:String,val points:List<GamePoint>,val 
         fun decode(raw:String):GameRun {
             val json=JSONObject(raw)
             val samples=json.getJSONArray("samples")
-            require(samples.length() in 1..500)
+            require(samples.length() in 1..550)
             val data=List(samples.length()) { GamePoint.decode(samples.getJSONObject(it)) }
             require(data.zipWithNext().all { (a,b) -> b.ms>=a.ms })
             return GameRun(json.getLong("at"),json.getString("pkg"),data,json.getString("end"))
@@ -129,7 +129,7 @@ class GameRecorder:Service() {
         val builder=Notification.Builder(this,CHANNEL)
             .setSmallIcon(R.drawable.ic_game).setOngoing(true).setOnlyAlertOnce(true)
             .setContentTitle("Astra · Gaming session")
-            .setContentText("Sampling every 15 seconds · stops after 2 hours")
+            .setContentText("Recording device readings · stops after 2 hours")
             .setContentIntent(open).setUsesChronometer(true)
             .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,R.drawable.ic_cross),
                 "Stop & save",stop).build())
@@ -174,6 +174,7 @@ class GameRecorder:Service() {
         started=true
         val gpuEnabled=intent.getBooleanExtra("gpu",false) && DeviceGate.canConnect &&
             getSharedPreferences("astra",0).getString("firmware","")==Build.FINGERPRINT
+        val dense=gpuEnabled && getSharedPreferences("record_options",0).getBoolean("dense",false)
         val reader=if(gpuEnabled) ShellAccess.acquire(this).also { access=it } else null
         val start=System.currentTimeMillis()
         val origin=SystemClock.elapsedRealtime()
@@ -198,7 +199,7 @@ class GameRecorder:Service() {
                         h.powerSource?.let { it!="Unplugged" },clocks.minOrNull(),clocks.maxOrNull(),gpu)
                     val reason=when {
                         finish.isCompleted -> "Saved"
-                        h.elapsed-origin>=7200000L || data.size>=482 -> "Time limit"
+                        h.elapsed-origin>=7200000L || data.size>=540 -> "Time limit"
                         !canNotify(this@GameRecorder) -> "Notifications off"
                         else -> ""
                     }
@@ -208,7 +209,8 @@ class GameRecorder:Service() {
                     if(reason.isNotEmpty()) break
                     // First baseline immediately, first GPU result after about five seconds.
                     if(data.size==1 && reader!=null) continue
-                    val wait=(15000L-(SystemClock.elapsedRealtime()-tick)).coerceAtLeast(1000L)
+                    val interval=if(dense && tick-origin<300000L && gpu.clock!=null) 6000L else 15000L
+                    val wait=(interval-(SystemClock.elapsedRealtime()-tick)).coerceAtLeast(1000L)
                     withTimeoutOrNull(wait) { finish.await() }
                 }
             } catch(e:CancellationException) { throw e }
@@ -236,5 +238,14 @@ class GameRecorder:Service() {
             manager.createNotificationChannel(NotificationChannel(CHANNEL,"Gaming sessions",NotificationManager.IMPORTANCE_LOW))
             return manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL)?.importance!=NotificationManager.IMPORTANCE_NONE
         }
+    }
+}
+
+internal fun GameRun.csv()=buildString {
+    appendLine("elapsed_ms,battery_pct,temp_C,thermal_status,free_MiB,plugged,cpu_min_MHz,cpu_max_MHz,gpu_state,gpu_min_kHz,gpu_max_kHz,gpu_last_kHz,gpu_events,timed_ns")
+    for(p in points) {
+        val g=p.gpu.clock
+        appendLine(listOf(p.ms,p.level,p.temp,p.thermal,p.freeMiB,p.plugged,p.lowest,p.highest,p.gpu.state.name,
+            g?.low,g?.peak,g?.latest,g?.count,g?.durations?.values?.sum()).joinToString(",") { it?.toString().orEmpty() })
     }
 }

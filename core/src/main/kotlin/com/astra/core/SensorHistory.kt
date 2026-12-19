@@ -14,7 +14,7 @@ object SensorHistory {
     private val pkg=Regex("""Package:?\s+([A-Za-z][A-Za-z0-9_.]*):?""")
     private val record=Regex("""(Access|Reject):?\s+\[[^\]]+]\s+(?:at\s+)?(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3})(?:\s+.*)?""")
     fun parse(text:String,op:String,now:Long,zone:ZoneId=ZoneId.systemDefault()):HistoryRead {
-        require(op=="CAMERA" || op=="RECORD_AUDIO")
+        require(op in setOf("CAMERA","RECORD_AUDIO","FINE_LOCATION","COARSE_LOCATION"))
         var owner=false
         var name:String?=null
         var current=false

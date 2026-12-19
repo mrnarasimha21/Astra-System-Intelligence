@@ -8,6 +8,8 @@
 - [x] Alpha 4 — Indexed shared storage, folder totals, resumable duplicate checks and optional CPU frequency readings.
 - [x] Alpha 5 — Performance traces, live CPU, process and battery reports and session monitoring.
 - [x] Alpha 6 — Repeated GPU captures, clock distribution, session comparisons, thermal review and optional floating display.
+- [x] Alpha 07–11 — Combined update for GPU coverage, battery trends, privacy comparisons, storage growth and offline link review.
+- [ ] Validate on Realme and assess optional hardware load counters, native QR scanning and wider storage recovery.
 - [ ] 2.0 — Expand the compatibility matrix and verify permissions and migrations on physical devices.
 - [ ] 2.1: hardware, battery, performance and process diagnostics.
 - [ ] 2.2: privacy, security, network.

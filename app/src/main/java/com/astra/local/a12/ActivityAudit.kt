@@ -11,7 +11,7 @@ import android.os.Build
 import android.os.Process
 import com.astra.core.*
 
-data class AuditSnapshot(val rows:List<AuditRow>, val missed:Int, val at:Long,val incomplete:Boolean)
+data class AuditSnapshot(val rows:List<AuditRow>, val missed:Int, val at:Long,val incomplete:Boolean,val updates:Map<String,Long> = emptyMap())
 data class RecentActivity(val events:List<ObservedEvent>,val at:Long)
 
 class ActivityAudit(private val context:Context) {
@@ -77,7 +77,7 @@ class ActivityAudit(private val context:Context) {
             if(info==null || unknown.isNotEmpty()) missed++
             AuditRow(pkg,label,granted,requested,unknown,info!=null)
         }.sortedWith(compareByDescending<AuditRow> { it.granted.size }.thenByDescending { it.requested.size }.thenBy { it.label.lowercase() })
-        return AuditSnapshot(rows,missed,System.currentTimeMillis(),incomplete)
+        return AuditSnapshot(rows,missed,System.currentTimeMillis(),incomplete,packages.mapValues { it.value.lastUpdateTime })
     }
 
     @Suppress("DEPRECATION")

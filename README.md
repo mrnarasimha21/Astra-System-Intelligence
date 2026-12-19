@@ -1,17 +1,18 @@
 # Astra System Intelligence
 
-**2.0.0-alpha06** · Android 8+ · Kotlin · Material 3 · offline
+**2.0.0-alpha11** · Android 8+ · Kotlin · Material 3 · offline
 
 Review local storage, investigate battery drain, check recent sensor activity and compare graphics timings. Astra works without root or Developer options. Optional system changes remain limited to the original Realme 7 Pro Android 12 profile.
 
 | Question | Where to look |
 | --- | --- |
+| Is a shared link suspicious? | Home → Link inspector. The report uses local rules only. |
 | What changed during play? | Perf → Gaming sessions records battery, heat, RAM, CPU clocks and optional GPU history. Compare two saved runs or turn on a small floating monitor. |
 | Can the kernel report GPU clock changes? | Perf → GPU frequency trace shows changes and estimated time between events. Repeated five-second captures are opt-in on supported Realme builds. |
 | Which processes used CPU or battery? | Apps → Processes & battery separates short CPU samples and resident memory from Android’s longer-term UID energy estimates. |
 | How hot is the device getting? | Perf → Live CPU & thermal history shows battery temperature, Android thermal status and free RAM. |
 | Is my battery reading plausible? | Tap the Home battery panel → Sensor diagnostics shows raw values, the charge change and the chosen current source. |
-| When was the microphone or camera used? | Apps → Privacy & activity → Mic & cam → Read sensor history. Requires supported Shizuku access. The Android privacy shortcut also works independently. |
+| When was the microphone, location or camera used? | Apps → Privacy & activity → Sensors → Read sensor history. Requires supported Shizuku access. The Android privacy shortcut also works independently. |
 | Where can I remove large files or duplicate copies? | Storage → Scan photos & videos or Set up shared scan. For selected documents use Scan folder or Pick files. Review every selection. |
 | Does an app have microphone permission? | Apps → Privacy & activity → Permissions → Mic lists visible apps with a grant. Actual access history depends on Android privacy settings. |
 | What opened recently? | Apps → Privacy & activity → Activity shows reported activity and foreground service events with optional Usage Access. |

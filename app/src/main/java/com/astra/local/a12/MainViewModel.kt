@@ -189,7 +189,7 @@ class MainViewModel(app: Application): AndroidViewModel(app) {
         msg
     }
     val timeline=MutableStateFlow<HistoryRead?>(null)
-    fun sensorTimeline() = operate("Reading camera and microphone history") {
+    fun sensorTimeline() = operate("Reading sensor history") {
         timeline.value=null
         val reports=mutableListOf<HistoryRead>()
         for(args in CommandPolicy.historyReads) {
@@ -201,7 +201,7 @@ class MainViewModel(app: Application): AndroidViewModel(app) {
             if(r.code in 124..126) break
         }
         if(canEdit) timeline.value=HistoryRead(reports.flatMap { it.events }.sortedByDescending { it.at },
-            reports.size!=2 || reports.any { it.partial })
+            reports.size!=CommandPolicy.historyReads.size || reports.any { it.partial })
         ""
     }
     val appOpsReport=MutableStateFlow<Pair<String,List<String>>?>(null)
